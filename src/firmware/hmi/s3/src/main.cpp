@@ -56,6 +56,7 @@ void setup()
 {
     Serial.begin(115200);
     Serial1.begin(ECU_UART_BAUD, SERIAL_8N1, PIN_MOTOR_RX, PIN_MOTOR_TX);
+    Serial1.setTimeout(0);
     if (!LittleFS.begin(true)) {
         Serial.println("LittleFS indisponivel: backup em arquivo desligado");
     }

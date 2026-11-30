@@ -227,7 +227,7 @@ static void test_mensagens_ida_e_volta(void)
     ecu_chunk_t ch, ch2;
     memset(&ch, 0, sizeof(ch));
     ch.offset = 400;
-    ch.total = 1342;
+    ch.total = 1340;
     ch.count = 200;
     for (int i = 0; i < 200; i++) ch.data[i] = (uint8_t)(i * 7);
     len = ecu_pack_chunk(&ch, p);

@@ -29,6 +29,7 @@ static char rate_cache[48] = "";
 static char sync_cache[48] = "";
 static char pump_cache[24] = "";
 static bool number_red;
+static int32_t drawn_rpm;
 
 static void on_frame(lv_event_t *e)
 {
@@ -36,6 +37,8 @@ static void on_frame(lv_event_t *e)
     frames++;
 }
 
+/* Fundo da escala: 0 ate 7500. Marcas e a faixa vermelha usam este teto.
+ * O ponteiro nao: ele para no corte, em move_needle. */
 static int32_t gauge_deg(int32_t rpm)
 {
     if (rpm < 0) {
@@ -212,6 +215,10 @@ static void move_needle(int32_t rpm)
     const int32_t w = lv_obj_get_width(gauge);
     const int32_t cx = w / 2;
     const int32_t cy = GAUGE_CY;
+    if (rpm > ECU_FIT_REV_CUT_RPM) {
+        rpm = ECU_FIT_REV_CUT_RPM;
+    }
+    drawn_rpm = rpm;
     int32_t x, y;
     polar(cx, cy, gauge_deg(rpm), GAUGE_NEEDLE, &x, &y);
     if (needle_pts[0].x == cx && needle_pts[0].y == cy && needle_pts[1].x == x && needle_pts[1].y == y) {
@@ -223,6 +230,11 @@ static void move_needle(int32_t rpm)
     needle_pts[1].y = y;
     lv_line_set_points(needle, needle_pts, 2);
     lv_obj_set_style_line_color(needle, rpm >= ECU_FIT_REDLINE_RPM ? HMI_C_DANGER : HMI_C_TEXT, 0);
+}
+
+int32_t hmi_painel_needle_rpm(void)
+{
+    return drawn_rpm;
 }
 
 void hmi_painel_fast(void)
@@ -246,7 +258,7 @@ void hmi_painel_fast(void)
         snprintf(pump, sizeof(pump), "%s", l->tel.pump ? "Bomba ligada" : "Bomba desligada");
         snprintf(num, sizeof(num), "%u", l->tel.rpm);
         number = num;
-        goal = l->tel.rpm;
+        goal = l->tel.rpm > ECU_FIT_REV_CUT_RPM ? ECU_FIT_REV_CUT_RPM : l->tel.rpm;
     }
     if (goal != target_rpm) {
         from_rpm = shown_rpm;
@@ -295,8 +307,7 @@ void hmi_painel_refresh(void)
     const ecu_telemetry_t *t = &l->tlm;
     char buf[320], a[24], b[24], c[24], d[24], e[24];
 
-    /* Alertas: regra escrita em docs/hmi-s3.md. Os limites moram na ficha do
-     * motor (ESP do motor); a tela so compara e acende o aviso. Nao mexe no mapa. */
+    /* Vermelho do giro: 6000 fixo. Temperatura: limite da ficha. Nao mexe no mapa. */
     const bool have_clt = l->params[ECU_PAR_ALERT_CLT_X10].ok;
     const int32_t lim_clt = l->params[ECU_PAR_ALERT_CLT_X10].p.value;
     const bool tel_fresh = l->tel_ok && g_ui.now - l->tel_ms <= ECU_LINK_ALIVE_MS;

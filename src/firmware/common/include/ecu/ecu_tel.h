@@ -1,10 +1,11 @@
 /**
  * Linha de texto da telemetria ao vivo, fase de mesa.
  *
- *   TEL,<rpm>,<pw_ms>,<adv_deg>,<load_pct>,<clt_c>,<sync>,<bat_v>,<iat_c>,<bomba>
+ *   TEL,<rpm>,<pw_ms>,<adv_deg>,<map_kpa>,<clt_c>,<sync>,<bat_v>,<iat_c>,<bomba>
  *   TEL,850,2.40,10.0,18.5,85,1,13.9,32,1
  *
- * load_pct aqui e o MAP em kPa (100 kPa = 100%). Bomba: 1 ligada, 0 desligada.
+ * map_kpa e a pressao do coletor em kPa, com uma casa (18.5 = 18,5 kPa).
+ * Nao e porcento de carga. Bomba: 1 ligada, 0 desligada.
  * Quando sair da mesa, esta linha migra para um frame binario. Nao agora.
  * O pedido de mudar o mapa continua no protocolo binario.
  */
@@ -23,7 +24,7 @@ typedef struct {
     uint16_t rpm;
     uint16_t pw_x100;   /* ms x100 (240 = 2,40 ms) */
     int16_t adv_x10;    /* graus x10 */
-    int16_t load_x10;   /* porcento x10 */
+    int16_t map_kpa_x10; /* kPa x10 (185 = 18,5 kPa) */
     int16_t clt_c;
     uint8_t sync;       /* 0 ou 1 */
     uint16_t bat_x10;   /* volts x10 (139 = 13,9 V) */

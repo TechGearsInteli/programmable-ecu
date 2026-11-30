@@ -151,6 +151,7 @@ void setup()
 {
     Serial.begin(115200);
     Serial2.begin(ECU_UART_BAUD, SERIAL_8N1, PIN_HMI_RX, PIN_HMI_TX);
+    Serial2.setTimeout(0);
     analogReadResolution(12);
     prefs.begin("ecu", false);
     calib_mutex = xSemaphoreCreateMutex();

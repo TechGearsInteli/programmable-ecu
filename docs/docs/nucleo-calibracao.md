@@ -96,7 +96,6 @@ Fonte: elaborado pelos autores, a partir de Speeduino (Warmup, Acceleration Wiza
 | Vazão de referência do mapa | 240 cc/min | 50 a 2000 | Escala o PW |
 | Dwell da bobina | 3,0 ms | 1,0 a 6,0 ms | Tempo de carga da bobina |
 | Rotação de partida | 400 rpm | 100 a 800 | Abaixo disso vale a curva de partida |
-| Alerta de rotação | 6500 rpm | 1000 a 9000 | Alerta na tela (1.7.1.3) |
 | Alerta de temperatura | 105,0 °C | 60,0 a 130,0 | Alerta na tela (1.7.1.3) |
 
 Fonte: elaborado pelos autores. A roda do Fit ainda será medida (ver Contexto das decisões).
@@ -107,7 +106,7 @@ Fonte: elaborado pelos autores. A roda do Fit ainda será medida (ver Contexto d
 
 ## Gravação e backup (1.6.1.8)
 
-&emsp;As edições valem na hora, mas ficam na RAM. **Nada vai para a flash sem o comando Gravar.** Quando grava, o ESP transforma a calibração inteira num blob de 1342 bytes:
+&emsp;As edições valem na hora, mas ficam na RAM. **Nada vai para a flash sem o comando Gravar.** Quando grava, o ESP transforma a calibração inteira num blob de 1340 bytes:
 
 ```text
 "TGCL" (4 bytes) | versão (2) | tamanho (2) | CRC-32 do conteúdo (4) | valores int16 little-endian

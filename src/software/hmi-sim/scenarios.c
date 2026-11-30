@@ -100,9 +100,15 @@ static void sc_alertas(void)
 {
     printf("\n== Alertas de RPM e temperatura (1.7.1.3)\n");
     const ecu_calib_t before = motor()->calib;
+    motor_virtual_set(motor(), 6300, 980, 90, 880);
+    sim_run_ms(300);
+    CHECK(g_ui.alert_rpm && strcmp(lv_label_get_text(g_ui.p_rpm), "6300") == 0,
+          "6300 rpm: vermelho aceso a partir de 6000, sem usar 6500");
     motor_virtual_set(motor(), 6800, 980, 90, 880);
     sim_run_ms(300);
-    CHECK(g_ui.alert_rpm && has(g_ui.p_alert_lbl, "Rotação acima"), "6800 rpm > 6500: alerta de rotação aceso");
+    CHECK(g_ui.alert_rpm && has(g_ui.p_alert_lbl, "Rotação acima"), "6800 rpm: alerta de rotação aceso");
+    CHECK(hmi_painel_needle_rpm() == ECU_FIT_REV_CUT_RPM && strcmp(lv_label_get_text(g_ui.p_rpm), "6800") == 0,
+          "6800 rpm: o número passa do corte e o ponteiro fica em 6200");
     CHECK(visible(g_ui.top_alert), "o aviso também aparece na barra de cima (todas as telas)");
     shot("02_painel_alerta_rpm");
     motor_virtual_set(motor(), 5800, 980, 90, 880);

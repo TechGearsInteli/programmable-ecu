@@ -77,7 +77,7 @@ static void test_blob_ida_e_volta(void)
     uint8_t blob[ECU_CALIB_BLOB_MAX];
     const size_t n = ecu_calib_serialize(&a, blob, sizeof(blob));
     TEST_ASSERT_EQUAL(ecu_calib_blob_size(), n);
-    TEST_ASSERT_EQUAL(1342, n);
+    TEST_ASSERT_EQUAL(1340, n);
     TEST_ASSERT_EQUAL_HEX8('T', blob[0]);
     TEST_ASSERT_EQUAL_HEX8('G', blob[1]);
     TEST_ASSERT_EQUAL_HEX8('C', blob[2]);

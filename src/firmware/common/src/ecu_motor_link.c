@@ -354,9 +354,9 @@ void ecu_motor_link_send_telemetry(ecu_motor_link_t *l, const ecu_inputs_t *in, 
 void ecu_motor_link_send_tel(ecu_motor_link_t *l, const ecu_inputs_t *in, const ecu_outputs_t *out)
 {
     char line[96];
-    /* Na mesa a bomba acompanha o giro: ligado acima de 0. A saida real vem depois. */
+    /* Na mesa a bomba acompanha o giro sincronizado. A saida real vem depois. */
     const int n = ecu_tel_format(line, sizeof(line), in->rpm, out->pw_us, out->advance_x10, in->map_kpa_x10,
-                                 in->clt_x10, in->sync, in->vbat_mv, in->iat_x10, in->rpm > 0);
+                                 in->clt_x10, in->sync, in->vbat_mv, in->iat_x10, in->sync && in->rpm > 0);
     if (n > 0 && l->send) {
         l->send(l->send_ctx, (const uint8_t *)line, (size_t)n);
     }

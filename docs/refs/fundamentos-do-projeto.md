@@ -145,6 +145,6 @@ Tudo isso está no PR #193 (`feat/1.6-1.7-hmi-s3`), aguardando revisão.
 | **Célula** | Um ponto do mapa (linha = MAP, coluna = rpm). A "célula atual" é a mais próxima do ponto de operação |
 | **Ficha do motor** | Cilindros, dentes e falhas da roda, vazão do bico e de referência, dwell, rpm de partida e limites dos alertas |
 | **NVS** | Non-Volatile Storage do ESP32: a flash onde a calibração é gravada |
-| **TGCL** | Formato do blob de calibração: magic, versão, tamanho e CRC-32 (1342 bytes) |
+| **TGCL** | Formato do blob de calibração: magic, versão, tamanho e CRC-32 (1340 bytes) |
 | **Limp mode** | Mapa de emergência quando um sensor falha (feature 1.8) |
 | **FTManager** | Software de PC da FuelTech. Referência de produto, fora do escopo agora |

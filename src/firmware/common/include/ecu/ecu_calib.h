@@ -61,7 +61,6 @@ typedef enum {
     ECU_PAR_INJ_FLOW_REF,      /* vazao do bico com que o mapa foi feito, cc/min */
     ECU_PAR_DWELL_X10,         /* tempo de carga da bobina, ms x10 */
     ECU_PAR_CRANK_RPM,         /* abaixo disso o motor esta "em partida" */
-    ECU_PAR_ALERT_RPM,         /* alerta de rotacao na tela */
     ECU_PAR_ALERT_CLT_X10,     /* alerta de temperatura do motor na tela */
     ECU_PAR_COUNT
 } ecu_param_id_t;

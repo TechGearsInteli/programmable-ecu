@@ -33,7 +33,6 @@ static const ecu_param_desc_t PARAMS[ECU_PAR_COUNT] = {
     [ECU_PAR_INJ_FLOW_REF] = {"Vazão de referência do mapa", ECU_UNIT_CC_MIN, 50, 2000, 10},
     [ECU_PAR_DWELL_X10] = {"Dwell da bobina", ECU_UNIT_MS_X10, 10, 60, 1},
     [ECU_PAR_CRANK_RPM] = {"Rotação de partida", ECU_UNIT_RPM, 100, 800, 10},
-    [ECU_PAR_ALERT_RPM] = {"Alerta de rotação", ECU_UNIT_RPM, 1000, 9000, 100},
     [ECU_PAR_ALERT_CLT_X10] = {"Alerta de temperatura", ECU_UNIT_DEGC_X10, 600, 1300, 10},
 };
 
@@ -141,7 +140,6 @@ void ecu_calib_defaults(ecu_calib_t *c)
     c->param[ECU_PAR_INJ_FLOW_REF] = 240;
     c->param[ECU_PAR_DWELL_X10] = 30;
     c->param[ECU_PAR_CRANK_RPM] = 400;
-    c->param[ECU_PAR_ALERT_RPM] = 6500;
     c->param[ECU_PAR_ALERT_CLT_X10] = 1050;
 }
 

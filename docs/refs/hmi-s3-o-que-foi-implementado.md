@@ -81,7 +81,7 @@ PW = c\acute{e}lula \times \frac{vaz\tilde{a}o_{ref}}{vaz\tilde{a}o_{bico}} \tim
 - **Interpolação bilinear em inteiros:** o exemplo da Teoria do motor (2500 rpm, 60 kPa → 4,55 ms) virou teste e dá o mesmo número no ESP32, no PC e no Linux.
 - **Correções 2D (#184):** 5 curvas de 8 pontos; 0 = sem correção; a partida só vale abaixo da rotação de partida; a aceleração segura 300 ms.
 - **Ficha (#185):** cilindros (ordem de ignição, 720°/n), roda fônica, vazão do bico e de referência, dwell, rotação de partida e limites dos alertas; só muda com rpm = 0.
-- **Gravação (#186):** blob `TGCL` de 1342 bytes com versão e CRC-32, gravado na NVS pela task da UART, nunca na interrupção do giro, e só com o motor parado. Ao ligar, blob inválido = mapa padrão.
+- **Gravação (#186):** blob `TGCL` de 1340 bytes com versão e CRC-32, gravado na NVS pela task da UART, nunca na interrupção do giro, e só com o motor parado. Ao ligar, blob inválido = mapa padrão.
 - **Backup:** o mesmo blob vira arquivo; importar passa por versão, CRC e limites antes de valer na RAM.
 
 O núcleo não agenda pulsos: ler a roda fônica e disparar bico e bobina continua com a feature 1.5.
@@ -93,7 +93,7 @@ Seis telas em 800×480, as mesmas no simulador e na placa, com acentos via uma f
 | Tela | O que mostra e faz | Tasks |
 | --- | --- | --- |
 | Painel | RPM com barra, PW, avanço, MAP, TPS, CLT, IAT, bateria, célula atual, correções valendo; atualiza a 10 Hz | #187, #152 |
-| Alertas | Faixa vermelha e aviso na barra de cima quando RPM > 6500 ou CLT > 105 °C; não mexe no mapa | #153 |
+| Alertas | Faixa vermelha a partir de 6000 rpm e aviso na barra de cima; temperatura acima de 105 °C; não mexe no mapa | #153 |
 | Combustível | Grade 16×16 com cores, célula atual em laranja, edição com −/+, teclado e Enviar | #146, #147, #148 |
 | Ignição | Mesma grade, limite de −10 a 45° | #149 |
 | Correções | 5 curvas com gráfico, ponto atual e valor valendo agora | #184 |

@@ -53,8 +53,8 @@ Fonte: captura do simulador (`hmi_sim --headless`), elaborada pelos autores.
 
 &emsp;**Regra dos alertas (1.7.1.3).** A faixa vermelha do giro é fixa, a do painel do Fit: começa em 6000 rpm. O alarme de rotação ajustável fica para as telas de remap. A temperatura continua na ficha do motor, padrão 105,0 °C. A tela compara a telemetria com esses limites:
 
-- abaixo ou igual ao limite, o alerta fica apagado;
-- **acima** do limite, aparece a faixa vermelha no painel e um aviso na barra de cima, que fica visível em todas as telas;
+- a faixa vermelha do giro acende a partir de 6000 rpm (`>=`); o ponteiro para no corte, 6200, e o fundo da escala continua 7500;
+- a temperatura acende só acima do valor da ficha; o aviso fica na barra de cima, visível em todas as telas;
 - o alerta **não altera o mapa** sozinho. Cortar injeção por rotação ou temperatura é proteção do motor (feature 1.8), não da tela.
 
 <div align="center">
@@ -208,7 +208,7 @@ Fonte: Contexto das decisões e elaborado pelos autores.
 | Item | Verificado no PC | Falta na bancada |
 |---|---|---|
 | Protocolo, limites, ficha, gravação e backup | Sim: testes do núcleo e cenários do simulador | Fiação real e erro de linha com cabo |
-| Telas e toques | Sim: cenários headless, 54 verificações | Tela e touch reais da S3 (pinos de `board.h`) |
+| Telas e toques | Sim: cenários headless, 58 verificações | Tela e touch reais da S3 (pinos de `board.h`) |
 | Firmwares S3 e motor de bancada | Compilam com PlatformIO | Gravar nas placas e comparar o Serial com a tela |
 | PW e avanço mudando com a edição | Sim: no motor virtual (mesmo núcleo) | Lâmpada ou osciloscópio com o firmware da 1.5 |
 | Gravação na NVS | Sim: arquivo no simulador, mesma lógica | NVS real do ESP32 e reinício com a chave |

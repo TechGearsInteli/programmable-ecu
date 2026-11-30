@@ -13,7 +13,7 @@
 | 3 | 0:39 | Cartão do protocolo: `A5 \| LEN \| SEQ \| TYPE \| PAYLOAD \| CRC16` | Início, tamanho, número do pedido, tipo e CRC. O motor confere o limite e responde OK ou FORA DO LIMITE, sempre com o valor valendo |
 | 4 | 1:03 | Cartão com a fórmula do PW | O PW parte da célula interpolada, aplica a ficha e as correções e soma o tempo morto. Com as correções em zero, PW = célula |
 | 5 | 1:24 | Captura `01_painel_marcha_lenta` | Painel no simulador: conta-giros do Fit, rpm, PW, avanço, carga e temperaturas |
-| 6 | 1:41 | Captura `02_painel_alerta_rpm` | Passou de 6500 rpm: alerta vermelho, que só avisa e não mexe no mapa |
+| 6 | 1:41 | Captura `02_painel_alerta_rpm` | Passou de 6000 rpm: alerta vermelho, que só avisa e não mexe no mapa |
 | 7 | 1:52 | Captura `04_combustivel_celula_atual` | A célula atual fica em laranja na grade de combustível |
 | 8 | 2:00 | Captura `06_combustivel_confirmado` | Tocar, ajustar e enviar. O ESP confirma e o PW sobe na hora |
 | 9 | 2:14 | Captura `08_combustivel_recusado` | 99,99 ms é recusado e o valor anterior continua |

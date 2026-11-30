@@ -135,6 +135,8 @@ void hmi_painel_create(lv_obj_t *parent);
 void hmi_painel_refresh(void);
 /** Ponteiro e numero, no ultimo valor da linha TEL. Nao redesenha o resto. */
 void hmi_painel_fast(void);
+/** Giro em que o ponteiro esta desenhado. Nao passa de ECU_FIT_REV_CUT_RPM. */
+int32_t hmi_painel_needle_rpm(void);
 void hmi_maps_create(lv_obj_t *fuel_parent, lv_obj_t *ign_parent);
 void hmi_maps_refresh(void);
 void hmi_corr_create(lv_obj_t *parent);

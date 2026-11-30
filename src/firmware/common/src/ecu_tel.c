@@ -91,7 +91,7 @@ bool ecu_tel_parse(const char *line, ecu_tel_t *out)
         return false;
     }
     const char *p = line + 4;
-    int rpm, pw, adv, load, clt, sync, bat, iat, pump;
+    int rpm, pw, adv, map_kpa, clt, sync, bat, iat, pump;
     if (!take_int(&p, &rpm, false) || !comma(&p)) {
         return false;
     }
@@ -101,7 +101,7 @@ bool ecu_tel_parse(const char *line, ecu_tel_t *out)
     if (!take_fixed(&p, &adv, 1, true) || !comma(&p)) {
         return false;
     }
-    if (!take_fixed(&p, &load, 1, false) || !comma(&p)) {
+    if (!take_fixed(&p, &map_kpa, 1, false) || !comma(&p)) {
         return false;
     }
     if (!take_int(&p, &clt, true) || !comma(&p)) {
@@ -131,13 +131,13 @@ bool ecu_tel_parse(const char *line, ecu_tel_t *out)
     if (pump != 0 && pump != 1) {
         return false;
     }
-    if (bat < 0 || bat > 300 || load < 0 || load > 5000) {
+    if (bat < 0 || bat > 300 || map_kpa < 0 || map_kpa > 5000) {
         return false;
     }
     out->rpm = (uint16_t)rpm;
     out->pw_x100 = (uint16_t)pw;
     out->adv_x10 = (int16_t)adv;
-    out->load_x10 = (int16_t)load;
+    out->map_kpa_x10 = (int16_t)map_kpa;
     out->clt_c = (int16_t)clt;
     out->sync = (uint8_t)sync;
     out->bat_x10 = (uint16_t)bat;
