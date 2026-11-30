@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "ecu/ecu_crc.h"
+#include "ecu/ecu_engine.h"
 
 /* ------------------------------------------------------------------------ */
 /* Descricao das tabelas e da ficha (limites que o ESP do motor aceita)     */
@@ -212,17 +213,11 @@ bool ecu_calib_validate(const ecu_calib_t *c)
     for (uint8_t t = 0; t < ECU_TBL_COUNT; t++) {
         const ecu_table_desc_t *d = &TABLES[t];
         const ecu_map_t *m = &c->table[t];
-        for (uint8_t i = 1; i < d->cols; i++) {
-            if (m->x[i] <= m->x[i - 1]) {
-                return false;
-            }
+        if (!ecu_axis_valid(m->x, d->cols)) {
+            return false;
         }
-        if (d->rows > 1) {
-            for (uint8_t i = 1; i < d->rows; i++) {
-                if (m->y[i] <= m->y[i - 1]) {
-                    return false;
-                }
-            }
+        if (d->rows > 1 && !ecu_axis_valid(m->y, d->rows)) {
+            return false;
         }
         for (uint8_t r = 0; r < d->rows; r++) {
             for (uint8_t col = 0; col < d->cols; col++) {

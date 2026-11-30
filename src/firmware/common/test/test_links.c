@@ -93,6 +93,7 @@ static void send_telemetry(void)
     in.iat_x10 = 200;
     in.vbat_mv = 13800;
     in.sync = rpm > 0;
+    in.cycle_us = rpm == 0 ? UINT32_MAX : ecu_cycle_us_from_rpm(rpm);
     ecu_engine_state_t s;
     ecu_outputs_t out;
     ecu_engine_init(&s);
