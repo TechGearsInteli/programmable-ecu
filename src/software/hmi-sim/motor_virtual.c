@@ -133,5 +133,6 @@ void motor_virtual_step(motor_virtual_t *m, uint32_t now_ms)
     if (now_ms - m->last_tlm_ms >= ECU_TELEMETRY_PERIOD_MS) {
         m->last_tlm_ms = now_ms;
         ecu_motor_link_send_telemetry(&m->link, &m->in, &m->out, now_ms - m->start_ms);
+        ecu_motor_link_send_tel(&m->link, &m->in, &m->out);
     }
 }

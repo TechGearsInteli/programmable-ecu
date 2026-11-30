@@ -104,6 +104,7 @@ static void hmi_task(void *arg)
             out = outputs;
             portEXIT_CRITICAL(&snapshot_mux);
             ecu_motor_link_send_telemetry(&link_hmi, &in, &out, now);
+            ecu_motor_link_send_tel(&link_hmi, &in, &out);
         }
         vTaskDelay(pdMS_TO_TICKS(2));
     }

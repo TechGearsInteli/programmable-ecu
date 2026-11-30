@@ -3,6 +3,7 @@
 
 #include "ecu/ecu_crc.h"
 #include "ecu/ecu_protocol.h"
+#include "ecu/ecu_tel.h"
 #include "unity.h"
 
 void setUp(void) {}
@@ -235,6 +236,23 @@ static void test_mensagens_ida_e_volta(void)
     TEST_ASSERT_EQUAL_MEMORY(&ch, &ch2, sizeof(ch));
 }
 
+static void test_linha_tel_da_mesa(void)
+{
+    char line[96];
+    const int n = ecu_tel_format(line, sizeof(line), 850, 2400, 100, 185, 850, true, 13900, 320, true);
+    TEST_ASSERT_GREATER_THAN(0, n);
+    TEST_ASSERT_EQUAL_STRING("TEL,850,2.40,10.0,18.5,85,1,13.9,32,1\n", line);
+    ecu_tel_t t;
+    line[n - 1] = '\0';
+    TEST_ASSERT_TRUE(ecu_tel_parse(line, &t));
+    TEST_ASSERT_EQUAL(850, t.rpm);
+    TEST_ASSERT_EQUAL(240, t.pw_x100);
+    TEST_ASSERT_EQUAL(1, t.sync);
+    TEST_ASSERT_EQUAL(1, t.pump);
+    TEST_ASSERT_FALSE(ecu_tel_parse("TEL,850,2.40", &t));
+    TEST_ASSERT_FALSE(ecu_tel_parse("TEL,850,2.40,10.0,18.5,85,2,13.9,32,1", &t));
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -247,6 +265,7 @@ int main(void)
     RUN_TEST(test_parser_frame_em_pedacos);
     RUN_TEST(test_payload_grande_demais_nao_monta);
     RUN_TEST(test_telemetria_ida_e_volta);
+    RUN_TEST(test_linha_tel_da_mesa);
     RUN_TEST(test_mensagens_ida_e_volta);
     return UNITY_END();
 }

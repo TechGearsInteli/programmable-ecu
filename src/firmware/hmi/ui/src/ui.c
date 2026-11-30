@@ -164,6 +164,13 @@ static void refresh_timer(lv_timer_t *t)
     hmi_ui_refresh();
 }
 
+static void gauge_timer(lv_timer_t *t)
+{
+    (void)t;
+    g_ui.now = lv_tick_get();
+    hmi_painel_fast();
+}
+
 void hmi_ui_init(ecu_hmi_link_t *link, const hmi_platform_t *platform)
 {
     memset(&g_ui, 0, sizeof(g_ui));
@@ -248,5 +255,6 @@ void hmi_ui_init(ecu_hmi_link_t *link, const hmi_platform_t *platform)
     hmi_keypad_create();
 
     hmi_ui_show(HMI_SCR_PAINEL);
-    lv_timer_create(refresh_timer, 100, NULL); /* a tela atualiza a 10 Hz */
+    lv_timer_create(gauge_timer, 33, NULL); /* ponteiro desliza; o resto fica no timer de baixo */
+    lv_timer_create(refresh_timer, 100, NULL);
 }

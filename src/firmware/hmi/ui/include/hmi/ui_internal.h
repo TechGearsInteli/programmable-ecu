@@ -133,6 +133,8 @@ void hmi_keypad_create(void);
 /* telas */
 void hmi_painel_create(lv_obj_t *parent);
 void hmi_painel_refresh(void);
+/** Ponteiro e numero, no ultimo valor da linha TEL. Nao redesenha o resto. */
+void hmi_painel_fast(void);
 void hmi_maps_create(lv_obj_t *fuel_parent, lv_obj_t *ign_parent);
 void hmi_maps_refresh(void);
 void hmi_corr_create(lv_obj_t *parent);

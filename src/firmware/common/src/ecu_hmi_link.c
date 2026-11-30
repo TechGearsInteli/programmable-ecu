@@ -364,14 +364,104 @@ void ecu_hmi_link_init(ecu_hmi_link_t *l, ecu_send_fn send, void *send_ctx, ecu_
     ecu_parser_init(&l->parser);
 }
 
+static void bin_byte(ecu_hmi_link_t *l, uint8_t b)
+{
+    ecu_parser_feed(&l->parser, &b, 1, on_frame, l);
+}
+
+static void tel_flush_rejected(ecu_hmi_link_t *l)
+{
+    for (uint8_t i = 0; i < l->tel_n; i++) {
+        bin_byte(l, (uint8_t)l->tel_acc[i]);
+    }
+    l->tel_n = 0;
+}
+
+static void tel_accept(ecu_hmi_link_t *l)
+{
+    l->tel_acc[l->tel_n] = '\0';
+    ecu_tel_t parsed;
+    if (ecu_tel_parse(l->tel_acc, &parsed)) {
+        l->tel = parsed;
+        l->tel_ok = true;
+        l->tel_ms = l->now_ms;
+        l->tel_count++;
+    } else {
+        tel_flush_rejected(l);
+    }
+    l->tel_n = 0;
+}
+
+static void rx_byte(ecu_hmi_link_t *l, uint8_t b)
+{
+    if (l->rx_bin == 1) {
+        bin_byte(l, b);
+        if (b > ECU_MAX_PAYLOAD) {
+            l->rx_bin = 0;
+            return;
+        }
+        l->bin_left = (uint16_t)b + ECU_FRAME_OVERHEAD - 2u;
+        l->rx_bin = 2;
+        return;
+    }
+    if (l->rx_bin == 2) {
+        bin_byte(l, b);
+        if (--l->bin_left == 0) {
+            l->rx_bin = 0;
+        }
+        return;
+    }
+    if (l->tel_n == 0) {
+        if (b == ECU_SOF) {
+            l->rx_bin = 1;
+            bin_byte(l, b);
+            return;
+        }
+        if (b == '\n' || b == '\r') {
+            return;
+        }
+        if (b != 'T') {
+            bin_byte(l, b);
+            return;
+        }
+    }
+    if (l->tel_n + 1u >= sizeof(l->tel_acc)) {
+        tel_flush_rejected(l);
+        rx_byte(l, b);
+        return;
+    }
+    l->tel_acc[l->tel_n++] = (char)b;
+    if (b == '\n') {
+        l->tel_n--;
+        if (l->tel_n > 0 && l->tel_acc[l->tel_n - 1] == '\r') {
+            l->tel_n--;
+        }
+        tel_accept(l);
+        return;
+    }
+    static const char prefix[] = "TEL,";
+    if (l->tel_n <= 4 && l->tel_acc[l->tel_n - 1] != prefix[l->tel_n - 1]) {
+        uint8_t bad = (uint8_t)l->tel_acc[l->tel_n - 1];
+        l->tel_n--;
+        tel_flush_rejected(l);
+        rx_byte(l, bad);
+    }
+}
+
 void ecu_hmi_link_feed(ecu_hmi_link_t *l, const uint8_t *data, size_t len, uint32_t now_ms)
 {
     l->now_ms = now_ms;
-    ecu_parser_feed(&l->parser, data, len, on_frame, l);
+    for (size_t i = 0; i < len; i++) {
+        rx_byte(l, data[i]);
+    }
 }
 
 void ecu_hmi_link_line_idle(ecu_hmi_link_t *l)
 {
+    if (l->tel_n) {
+        tel_flush_rejected(l);
+    }
+    l->rx_bin = 0;
     ecu_parser_idle(&l->parser, on_frame, l);
 }
 
@@ -407,7 +497,9 @@ void ecu_hmi_link_poll(ecu_hmi_link_t *l, uint32_t now_ms)
 
 bool ecu_hmi_link_alive(const ecu_hmi_link_t *l, uint32_t now_ms)
 {
-    return l->tlm_ok && now_ms - l->tlm_ms <= ECU_LINK_ALIVE_MS;
+    const bool bin = l->tlm_ok && now_ms - l->tlm_ms <= ECU_LINK_ALIVE_MS;
+    const bool tel = l->tel_ok && now_ms - l->tel_ms <= ECU_LINK_ALIVE_MS;
+    return bin || tel;
 }
 
 bool ecu_hmi_link_synced(const ecu_hmi_link_t *l)

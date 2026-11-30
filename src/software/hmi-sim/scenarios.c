@@ -105,9 +105,9 @@ static void sc_alertas(void)
     CHECK(g_ui.alert_rpm && has(g_ui.p_alert_lbl, "Rotação acima"), "6800 rpm > 6500: alerta de rotação aceso");
     CHECK(visible(g_ui.top_alert), "o aviso também aparece na barra de cima (todas as telas)");
     shot("02_painel_alerta_rpm");
-    motor_virtual_set(motor(), 6400, 980, 90, 880);
+    motor_virtual_set(motor(), 5800, 980, 90, 880);
     sim_run_ms(300);
-    CHECK(!g_ui.alert_rpm && has(g_ui.p_alert_lbl, "Sem alertas"), "6400 rpm: abaixo do limite, o alerta apaga");
+    CHECK(!g_ui.alert_rpm && has(g_ui.p_alert_lbl, "Sem alertas"), "5800 rpm: abaixo de 6000, o vermelho apaga");
     motor_virtual_set(motor(), 2500, 600, 25, 1100);
     sim_run_ms(300);
     CHECK(g_ui.alert_clt && has(g_ui.p_alert_lbl, "Motor quente"), "110 °C > 105 °C: alerta de temperatura");

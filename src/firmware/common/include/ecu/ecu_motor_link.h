@@ -77,6 +77,8 @@ void ecu_motor_link_line_idle(ecu_motor_link_t *l);
 /** Monta e envia uma telemetria (chame a cada ECU_TELEMETRY_PERIOD_MS). */
 void ecu_motor_link_send_telemetry(ecu_motor_link_t *l, const ecu_inputs_t *in, const ecu_outputs_t *out,
                                    uint32_t uptime_ms);
+/** Linha TEL a 20 Hz. O frame binario de telemetria continua para o mapa. */
+void ecu_motor_link_send_tel(ecu_motor_link_t *l, const ecu_inputs_t *in, const ecu_outputs_t *out);
 
 /** Ha alteracoes na RAM que nao estao na flash? */
 bool ecu_motor_link_dirty(const ecu_motor_link_t *l);

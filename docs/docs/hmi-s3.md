@@ -43,7 +43,7 @@ Fonte: elaborado pelos autores.
 
 ![Painel em marcha lenta no simulador](./img/hmi/01_painel_marcha_lenta.png)
 
-<small><strong>Figura 1 - Painel com o motor virtual em marcha lenta (750 rpm, 25 °C)</strong></small>
+<small><strong>Figura 1 - Painel com o conta-giros do Fit em marcha lenta (750 rpm, fundo 7500, vermelho a partir de 6000)</strong></small>
 
 Fonte: captura do simulador (`hmi_sim --headless`), elaborada pelos autores.
 
@@ -51,7 +51,7 @@ Fonte: captura do simulador (`hmi_sim --headless`), elaborada pelos autores.
 
 &emsp;O painel atualiza a 10 Hz com a telemetria que o motor manda a 20 Hz. Como a S3 é outra placa, desenhar a tela não atrasa o cálculo do motor (critério da 1.7.1.2).
 
-&emsp;**Regra dos alertas (1.7.1.3).** Os limites moram na ficha do motor, dentro do ESP do motor: "Alerta de rotação", padrão 6500 rpm, e "Alerta de temperatura", padrão 105,0 °C. Assim eles são gravados e copiados no backup junto com o resto. A tela compara cada telemetria com esses limites:
+&emsp;**Regra dos alertas (1.7.1.3).** A faixa vermelha do giro é fixa, a do painel do Fit: começa em 6000 rpm. O alarme de rotação ajustável fica para as telas de remap. A temperatura continua na ficha do motor, padrão 105,0 °C. A tela compara a telemetria com esses limites:
 
 - abaixo ou igual ao limite, o alerta fica apagado;
 - **acima** do limite, aparece a faixa vermelha no painel e um aviso na barra de cima, que fica visível em todas as telas;
@@ -61,7 +61,7 @@ Fonte: captura do simulador (`hmi_sim --headless`), elaborada pelos autores.
 
 ![Alerta de rotação](./img/hmi/02_painel_alerta_rpm.png)
 
-<small><strong>Figura 2 - Alerta de rotação: 6800 rpm acima do limite de 6500 rpm</strong></small>
+<small><strong>Figura 2 - Alerta de rotação: 6800 rpm, com a faixa vermelha a partir de 6000</strong></small>
 
 Fonte: captura do simulador, elaborada pelos autores.
 

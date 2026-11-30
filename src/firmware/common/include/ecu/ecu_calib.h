@@ -31,12 +31,16 @@ extern "C" {
 #define ECU_MAP_COLS 16u
 #define ECU_CURVE_POINTS 8u
 
-/* Fit 1.5 L15A (EX 2006). A lenta vem do manual Honda. O corte vem de notas
- * Haltech para esse motor: forte, mas nao e o manual. A faixa vermelha do
- * painel e o fundo da escala esperam uma foto do conta-giros; nao usar o
- * corte como vermelho nem como fim da barra. */
+/* Fit 1.5 L15A (EX 2006), num lugar so. Trocar aqui se a foto ou o manual
+ * mudarem de ideia. A lenta e do manual Honda (750 +/- 50). O corte e de
+ * notas Haltech, forte mas nao e o manual. A faixa vermelha e o fundo da
+ * escala sao da foto do painel original 2004-2008: vermelho em 6000, fundo
+ * 7500, numeros 0 a 7. O alarme ajustavel fica para as telas de remap. */
 #define ECU_FIT_IDLE_RPM 750
 #define ECU_FIT_REV_CUT_RPM 6200
+#define ECU_FIT_REDLINE_RPM 6000
+#define ECU_FIT_GAUGE_MAX_RPM 7500
+#define ECU_FIT_GAUGE_TICK_RPM 500
 
 typedef enum {
     ECU_TBL_FUEL = 0,

@@ -20,6 +20,7 @@
 #include "ecu/ecu_calib.h"
 #include "ecu/ecu_motor_link.h"
 #include "ecu/ecu_protocol.h"
+#include "ecu/ecu_tel.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -83,6 +84,16 @@ typedef struct {
     ecu_telemetry_t tlm;
     uint32_t tlm_ms;
     uint32_t tlm_count;
+
+    /* Linha TEL da fase de mesa. O ponteiro usa so isto. */
+    bool tel_ok;
+    ecu_tel_t tel;
+    uint32_t tel_ms;
+    uint32_t tel_count;
+    char tel_acc[88];
+    uint8_t tel_n;
+    uint8_t rx_bin; /* 0 parado, 1 esperando LEN, 2 no meio do frame */
+    uint16_t bin_left;
     ecu_hmi_table_t tables[ECU_TBL_COUNT];
     ecu_hmi_param_t params[ECU_PAR_COUNT];
 
