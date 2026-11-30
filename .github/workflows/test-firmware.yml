@@ -4,11 +4,14 @@ on:
   pull_request:
     paths:
       - 'src/firmware/**'
+      - 'CMakeLists.txt'
       - '.github/workflows/test-firmware.yml'
   push:
     branches: [main]
     paths:
       - 'src/firmware/**'
+      - 'CMakeLists.txt'
+      - '.github/workflows/test-firmware.yml'
 
 jobs:
   unit-tests:
@@ -16,5 +19,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Run host unit tests
-        run: make -C src/firmware/test
+      - name: Install build tools
+        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build gcc
+
+      - name: Run common unit tests
+        run: |
+          cmake -S . -B build/firmware-test -G Ninja -DECU_BUILD_SIM=OFF
+          cmake --build build/firmware-test
+          ctest --test-dir build/firmware-test --output-on-failure

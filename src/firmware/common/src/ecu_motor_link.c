@@ -314,7 +314,8 @@ void ecu_telemetry_fill(ecu_telemetry_t *t, const ecu_inputs_t *in, const ecu_ou
     if (out->cranking) t->flags |= ECU_TLM_CRANKING;
     if (in->rpm > 0) t->flags |= ECU_TLM_RUNNING;
     t->tps_pct = in->tps_pct;
-    t->pw_us = out->pw_us;
+    /* O frame UART guarda o PW em 16 bits. O calculo usa o teto do ciclo. */
+    t->pw_us = out->pw_us > 65535u ? 65535u : (uint16_t)out->pw_us;
     t->advance_x10 = out->advance_x10;
     t->dwell_us = out->dwell_us;
     t->map_kpa_x10 = in->map_kpa_x10;
@@ -355,7 +356,8 @@ void ecu_motor_link_send_tel(ecu_motor_link_t *l, const ecu_inputs_t *in, const 
 {
     char line[96];
     /* Na mesa a bomba acompanha o giro sincronizado. A saida real vem depois. */
-    const int n = ecu_tel_format(line, sizeof(line), in->rpm, out->pw_us, out->advance_x10, in->map_kpa_x10,
+    const uint16_t pw_wire = out->pw_us > 65535u ? 65535u : (uint16_t)out->pw_us;
+    const int n = ecu_tel_format(line, sizeof(line), in->rpm, pw_wire, out->advance_x10, in->map_kpa_x10,
                                  in->clt_x10, in->sync, in->vbat_mv, in->iat_x10, in->sync && in->rpm > 0);
     if (n > 0 && l->send) {
         l->send(l->send_ctx, (const uint8_t *)line, (size_t)n);

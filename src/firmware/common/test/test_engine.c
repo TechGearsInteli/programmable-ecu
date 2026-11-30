@@ -34,6 +34,7 @@ static ecu_inputs_t bench(void)
     in.iat_x10 = 200;
     in.vbat_mv = 13800;
     in.sync = true;
+    in.cycle_us = 1000000; /* teto largo: estes testes olham o PW, nao o ciclo */
     return in;
 }
 
