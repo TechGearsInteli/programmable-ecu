@@ -26,4 +26,5 @@ jobs:
         run: |
           cmake -S . -B build/firmware-test -G Ninja -DECU_BUILD_SIM=OFF
           cmake --build build/firmware-test
+          test -x build/firmware-test/test_sensor
           ctest --test-dir build/firmware-test --output-on-failure

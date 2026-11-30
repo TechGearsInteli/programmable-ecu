@@ -21,6 +21,7 @@
 
 #include "ecu/ecu_engine.h"
 #include "ecu/ecu_motor_link.h"
+#include "ecu/ecu_sensor.h"
 
 /* Pinos da bancada (ADC1, funcionam junto com o resto) */
 static const int PIN_POT_RPM = 34;
@@ -110,28 +111,39 @@ static void hmi_task(void *arg)
     }
 }
 
-static int read_pot(int pin)
+/* Media de milivolts. A conta da grandeza e do ecu_sensor, nao do map() do Arduino. */
+static uint16_t read_pot_mv(int pin)
 {
-    long sum = 0;
-    for (int i = 0; i < 8; i++) sum += analogRead(pin);
-    return (int)(sum / 8); /* 0..4095 */
+    uint32_t sum = 0;
+    for (int i = 0; i < 8; i++) {
+        sum += (uint32_t)analogReadMilliVolts(pin);
+    }
+    return (uint16_t)(sum / 8u);
 }
 
-static void read_bench_sensors(ecu_inputs_t *in)
+/* Fora da faixa do pot de 3,3 V a conversao nao escreve valor. RPM vai a 0
+ * (motor parado, da para gravar). Os outros ficam no inicio da escala da mesa. */
+static int16_t read_bench(const ecu_sensor_linear_t *s, int pin, int16_t se_invalido, bool *ok)
 {
-    const int rpm_raw = read_pot(PIN_POT_RPM);
-    /* abaixo de ~3 % do pot = motor parado (permite gravar e mexer na ficha) */
-    in->rpm = rpm_raw < 120 ? 0 : (uint16_t)map(rpm_raw, 120, 4095, 250, 7000);
-    in->map_kpa_x10 = (uint16_t)map(read_pot(PIN_POT_MAP), 0, 4095, 200, 1000);
-    in->clt_x10 = (int16_t)map(read_pot(PIN_POT_CLT), 0, 4095, -100, 1100);
-    in->tps_pct = (uint8_t)map(read_pot(PIN_POT_TPS), 0, 4095, 0, 100);
+    int16_t v = 0;
+    *ok = ecu_sensor_convert(s, read_pot_mv(pin), &v) == ECU_SENSOR_OK;
+    return *ok ? v : se_invalido;
+}
+
+static void read_bench_sensors(ecu_inputs_t *in, bool *rpm_ok, bool *map_ok, bool *clt_ok, bool *tps_ok)
+{
+    in->rpm = (uint16_t)read_bench(&ECU_BENCH_RPM, PIN_POT_RPM, 0, rpm_ok);
+    in->map_kpa_x10 = (uint16_t)read_bench(&ECU_BENCH_MAP_KPA_X10, PIN_POT_MAP, ECU_BENCH_MAP_KPA_X10.val_min, map_ok);
+    in->clt_x10 = read_bench(&ECU_BENCH_CLT_C_X10, PIN_POT_CLT, ECU_BENCH_CLT_C_X10.val_min, clt_ok);
+    in->tps_pct = (uint8_t)read_bench(&ECU_BENCH_TPS_PCT, PIN_POT_TPS, ECU_BENCH_TPS_PCT.val_min, tps_ok);
     in->iat_x10 = 250;    /* fixo na bancada */
     in->vbat_mv = 13800;  /* fixo na bancada */
     in->sync = in->rpm > 0;
     in->cycle_us = in->rpm == 0 ? UINT32_MAX : ecu_cycle_us_from_rpm(in->rpm);
 }
 
-static void print_serial(const ecu_inputs_t *in, const ecu_outputs_t *o)
+static void print_serial(const ecu_inputs_t *in, const ecu_outputs_t *o, bool rpm_ok, bool map_ok, bool clt_ok,
+                         bool tps_ok)
 {
     uint8_t order[8];
     uint16_t spacing = 0;
@@ -147,6 +159,10 @@ static void print_serial(const ecu_inputs_t *in, const ecu_outputs_t *o)
                   (unsigned)(o->pw_us % 1000), o->ign_row,
                   o->ign_col, o->ign_cell / 10, abs(o->ign_cell % 10), o->advance_x10 / 10, abs(o->advance_x10 % 10),
                   seq, spacing);
+    if (!rpm_ok || !map_ok || !clt_ok || !tps_ok) {
+        Serial.printf("pot fora da faixa 3,3 V:%s%s%s%s\n", rpm_ok ? "" : " rpm", map_ok ? "" : " map",
+                      clt_ok ? "" : " clt", tps_ok ? "" : " tps");
+    }
 }
 
 void setup()
@@ -174,7 +190,8 @@ void loop()
 {
     static uint32_t last_print = 0;
     ecu_inputs_t in;
-    read_bench_sensors(&in);
+    bool rpm_ok = false, map_ok = false, clt_ok = false, tps_ok = false;
+    read_bench_sensors(&in, &rpm_ok, &map_ok, &clt_ok, &tps_ok);
     rpm_now = in.rpm;
 
     ecu_outputs_t out;
@@ -189,7 +206,7 @@ void loop()
 
     if (millis() - last_print >= 500) {
         last_print = millis();
-        print_serial(&in, &out);
+        print_serial(&in, &out, rpm_ok, map_ok, clt_ok, tps_ok);
     }
     delay(10);
 }

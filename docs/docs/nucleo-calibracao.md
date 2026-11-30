@@ -35,6 +35,7 @@ Código: `src/firmware/common/` (C99, sem Arduino e sem LVGL)
 | `ecu_calib` | Tabelas, limites, ficha do motor, calibração padrão e blob de gravação |
 | `ecu_engine` | Interpolação, Pulse Width, correções, avanço e ordem de ignição |
 | `ecu_ignition` | Agenda da faísca: início do dwell, instante do disparo, teto de avanço e dwell curto |
+| `ecu_sensor` | Tensão em mV para valor de engenharia. A faixa 150–3150 mV é só o pot de 3,3 V da mesa |
 | `ecu_motor_link` | Lado do motor: responde pedidos, aplica limites, grava, telemetria |
 | `ecu_hmi_link` | Lado da tela: cópia das tabelas, fila de pedidos, reenvio e eventos |
 
@@ -168,6 +169,7 @@ início do dwell = atraso − dwell
 | `test_curve` (7 testes) | Curva em µs, arredondamento, correção % ×10 com 0 = sem correção, eixo inválido recusado |
 | `test_fuel` (9 testes) | 4,55 ms + tempo morto, corte com PW 0, teto pelo ciclo e PW acima de 65535 µs |
 | `test_ignition` (10 testes) | Avanço de −10° a 45°, agenda da faísca, dwell curto e teto de avanço |
+| `test_sensor` (7 testes) | Pots de 3,3 V da mesa, faixa num lugar só, inválido sem escrever a saída |
 | `test_links` (11 testes) | Tela e motor conversando: aceita e recusa, ficha só parado, gravar e reiniciar, backup exportado e importado com os mesmos bytes, reenvio sem aplicar duas vezes, NACK |
 
 Fonte: elaborado pelos autores.
