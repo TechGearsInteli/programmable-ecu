@@ -22,7 +22,7 @@ Código: `src/firmware/common/` (C99, sem Arduino e sem LVGL)
 
 &emsp;Quando a tela mostra "Pulse Width 5,31 ms", o número foi calculado pela mesma função que vai rodar no carro. E um teste no PC confere essa função sem precisar de placa.
 
-&emsp;O núcleo **não** agenda o pulso no tempo. Ele calcula quanto injetar e qual avanço usar. Ler a roda fônica, os timers e as saídas é trabalho do firmware do motor (feature 1.5), que deve chamar `ecu_engine_compute()` no laço e `ecu_motor_link_feed()` na task da UART.
+&emsp;O núcleo calcula quanto injetar e em que instante, a partir de uma referência do virabrequim, a faísca deve sair. Programar o timer, ler a roda fônica e acionar as saídas continua com o firmware do motor (feature 1.5), que chama `ecu_engine_compute()` no laço e `ecu_spark_schedule()` para a bobina.
 
 <div align="center">
 
@@ -34,6 +34,7 @@ Código: `src/firmware/common/` (C99, sem Arduino e sem LVGL)
 | `ecu_protocol` | Frames, parser e mensagens da UART ([Protocolo UART](/protocolo-uart)) |
 | `ecu_calib` | Tabelas, limites, ficha do motor, calibração padrão e blob de gravação |
 | `ecu_engine` | Interpolação, Pulse Width, correções, avanço e ordem de ignição |
+| `ecu_ignition` | Agenda da faísca: início do dwell, instante do disparo, teto de avanço e dwell curto |
 | `ecu_motor_link` | Lado do motor: responde pedidos, aplica limites, grava, telemetria |
 | `ecu_hmi_link` | Lado da tela: cópia das tabelas, fila de pedidos, reenvio e eventos |
 
@@ -46,12 +47,35 @@ Fonte: elaborado pelos autores.
 &emsp;O mapa de combustível guarda o **tempo de injeção em milissegundos**, como no modelo FuelTech e no exemplo da [Teoria do motor](/teoria-do-motor). Ele tem 16 colunas de rotação (500 a 7000 rpm) e 16 linhas de carga (20 a 100 kPa). O ESP interpola entre as quatro células vizinhas e depois aplica a ficha e as correções:
 
 ```text
-PW = célula_interpolada × (vazão_ref / vazão_bico)
-       × (1 + aquecimento) × (1 + ar) × (1 + partida) × (1 + aceleração)
-     + tempo_morto(tensão da bateria)
+combustível = célula × (vazão_ref / vazão_bico)
+              × (1 + aquecimento) × (1 + ar) × (1 + partida) × (1 + aceleração)
+PW = 0
+     quando o combustível chega a zero (corte)
+PW = min(combustível + tempo_morto, tempo do ciclo)
+     nos outros casos
 ```
 
+&emsp;O tempo do ciclo chega em `cycle_us`, informado por quem chama, e é o teto do pulso. No corte (−100 %, isto é −1000 em % ×10, ou célula 0) o bico fica desligado: o PW final é 0 e o tempo morto fica de fora. Com a curva de bateria em 700 µs, esse corte devolve 0.
+
 &emsp;Com todas as correções em zero, vazões iguais e tempo morto zero, o **PW é exatamente o valor da célula**. É o critério da task 1.6.1.6, e há um teste que confere isso.
+
+<div align="center">
+
+<small><strong>Quadro 2 - Unidades do núcleo</strong></small>
+
+| Grandeza | Unidade no código | Exemplo |
+|---|---|---|
+| Célula de combustível | ms ×100 | 455 = 4,55 ms |
+| Correção | % ×10, e 0 = sem correção | 200 = +20 %; −1000 = corte |
+| Avanço | graus ×10, com sinal | −100 = −10,0°; 450 = 45,0° |
+| Tempo morto, dwell, PW e ciclo | µs | 700 µs; ciclo a 3000 rpm = 40000 µs |
+| Referência da faísca | décimos de grau antes do PMS | 600 = 60,0° |
+
+Fonte: elaborado pelos autores, a partir de `ecu_calib` e `ecu_engine`.
+
+</div>
+
+&emsp;A telemetria UART leva o PW em 16 bits, até 65535 µs. O valor calculado, antes de ir para o frame, usa o teto do ciclo e pode passar disso. Um eixo de tabela só é consultado se for estritamente crescente e tiver pelo menos dois pontos; eixo repetido ou decrescente é recusado.
 
 &emsp;A conta é feita em inteiros com ponto fixo (frações de 1/65536), sem `float`. Assim o ESP32, o PC e os testes chegam ao mesmo número até o último dígito. O exemplo da Teoria do motor (2500 rpm e 60 kPa entre 3,6, 4,2, 4,8 e 5,6 ms) dá 4,55 ms, e isso também está nos testes.
 
@@ -63,7 +87,7 @@ PW = célula_interpolada × (vazão_ref / vazão_bico)
 
 <div align="center">
 
-<small><strong>Quadro 2 - Correções sobre o mapa principal</strong></small>
+<small><strong>Quadro 3 - Correções sobre o mapa principal</strong></small>
 
 | Curva | Entrada | Efeito no PW | Padrão de fábrica |
 |---|---|---|---|
@@ -85,7 +109,7 @@ Fonte: elaborado pelos autores, a partir de Speeduino (Warmup, Acceleration Wiza
 
 <div align="center">
 
-<small><strong>Quadro 3 - Itens da ficha</strong></small>
+<small><strong>Quadro 4 - Itens da ficha</strong></small>
 
 | Item | Padrão | Limite | Efeito |
 |---|---|---|---|
@@ -104,6 +128,18 @@ Fonte: elaborado pelos autores. A roda do Fit ainda será medida (ver Contexto d
 
 &emsp;**Mudar a ficha só com o motor parado.** Trocar cilindros ou a roda fônica muda o cálculo inteiro. Por isso o ESP responde MOTOR_GIRANDO se a rotação não for zero. Mapas e curvas, ao contrário, podem ser acertados com o motor ligado: é para isso que existe a tela.
 
+## Agenda da faísca
+
+&emsp;O avanço sai do mapa de ignição já em graus ×10 com sinal, de −10,0° a 45,0°. `ecu_spark_schedule()` limita o valor a esse intervalo (o teto que quem chama passa, no máximo 45,0°) e converte o ângulo entre a referência e a faísca em microssegundos:
+
+```text
+avanço usado = limitado a [-10,0°, teto]
+atraso       = (referência antes do PMS − avanço) em µs
+início do dwell = atraso − dwell
+```
+
+&emsp;Avanço negativo é faísca depois do PMS e é aceito até −10,0°. Se o avanço, depois do teto, passa da referência, o estado é `TOO_EARLY` e a saída não é escrita. Se o tempo até a faísca é menor que o dwell pedido, o estado é `SHORT_DWELL`: o instante da faísca permanece, e a bobina começa a carregar já na referência. Dwell igual ao atraso continua `OK`, com início em 0.
+
 ## Gravação e backup (1.6.1.8)
 
 &emsp;As edições valem na hora, mas ficam na RAM. **Nada vai para a flash sem o comando Gravar.** Quando grava, o ESP transforma a calibração inteira num blob de 1340 bytes:
@@ -121,13 +157,17 @@ Fonte: elaborado pelos autores. A roda do Fit ainda será medida (ver Contexto d
 
 <div align="center">
 
-<small><strong>Quadro 4 - Testes do núcleo (python tools/host_build.py)</strong></small>
+<small><strong>Quadro 5 - Testes do núcleo (python tools/host_build.py, ou o workflow Test Firmware)</strong></small>
 
 | Conjunto | O que confere |
 |---|---|
-| `test_protocol` (10 testes) | CRC, frame, parser, mensagens |
+| `test_protocol` (11 testes) | CRC, frame, parser, mensagens |
 | `test_calib` (8 testes) | Limites da célula, ficha, blob ida e volta, blob corrompido recusado, gravar e "reiniciar" |
 | `test_engine` (8 testes) | Interpolação (exemplo da teoria), correções em zero = célula, cada correção muda o PW, aceleração, troca de bico, ordem de ignição |
+| `test_table` (12 testes) | Tabela em ms ×100, cantos, centro, borda e eixo inválido recusado |
+| `test_curve` (7 testes) | Curva em µs, arredondamento, correção % ×10 com 0 = sem correção, eixo inválido recusado |
+| `test_fuel` (9 testes) | 4,55 ms + tempo morto, corte com PW 0, teto pelo ciclo e PW acima de 65535 µs |
+| `test_ignition` (10 testes) | Avanço de −10° a 45°, agenda da faísca, dwell curto e teto de avanço |
 | `test_links` (11 testes) | Tela e motor conversando: aceita e recusa, ficha só parado, gravar e reiniciar, backup exportado e importado com os mesmos bytes, reenvio sem aplicar duas vezes, NACK |
 
 Fonte: elaborado pelos autores.

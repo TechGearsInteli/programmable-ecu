@@ -36,13 +36,29 @@ static uint8_t segment(const int16_t *axis, uint8_t n, int32_t scale, int32_t q,
     return i;
 }
 
+bool ecu_axis_valid(const int16_t *axis, uint8_t n)
+{
+    if (axis == NULL || n < 2) {
+        return false;
+    }
+    for (uint8_t i = 1; i < n; i++) {
+        if (axis[i] <= axis[i - 1]) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static bool map_ok(const ecu_map_t *m, uint8_t rows, uint8_t cols, int32_t x_scale, int32_t y_scale)
+{
+    return m != NULL && x_scale > 0 && y_scale > 0 && rows <= ECU_MAP_ROWS && cols <= ECU_MAP_COLS &&
+           ecu_axis_valid(m->x, cols) && ecu_axis_valid(m->y, rows);
+}
+
 int32_t ecu_interp1d(const int16_t *axis, uint8_t n, int32_t scale, const int16_t *values, int32_t q)
 {
-    if (n == 0) {
+    if (values == NULL || scale <= 0 || !ecu_axis_valid(axis, n)) {
         return 0;
-    }
-    if (n == 1) {
-        return values[0];
     }
     int64_t t;
     const uint8_t i = segment(axis, n, scale, q, &t);
@@ -50,9 +66,22 @@ int32_t ecu_interp1d(const int16_t *axis, uint8_t n, int32_t scale, const int16_
     return (int32_t)round_div(v, Q16);
 }
 
+bool ecu_curve_lookup(const int16_t *axis, uint8_t n, int32_t scale, const int16_t *values, int32_t q,
+                      int32_t *out)
+{
+    if (out == NULL || values == NULL || scale <= 0 || !ecu_axis_valid(axis, n)) {
+        return false;
+    }
+    *out = ecu_interp1d(axis, n, scale, values, q);
+    return true;
+}
+
 int32_t ecu_interp2d(const ecu_map_t *m, uint8_t rows, uint8_t cols, int32_t xq, int32_t x_scale,
                      int32_t yq, int32_t y_scale)
 {
+    if (!map_ok(m, rows, cols, x_scale, y_scale)) {
+        return 0;
+    }
     int64_t tx, ty;
     const uint8_t c = segment(m->x, cols, x_scale, xq, &tx);
     const uint8_t r = segment(m->y, rows, y_scale, yq, &ty);
@@ -67,6 +96,28 @@ int32_t ecu_interp2d(const ecu_map_t *m, uint8_t rows, uint8_t cols, int32_t xq,
     const int64_t high = (int64_t)m->v[r + 1][c] * (Q16 - tx) + (int64_t)m->v[r + 1][c + 1] * tx;
     const int64_t v = low * (Q16 - ty) + high * ty;
     return (int32_t)round_div(v, Q16 * Q16);
+}
+
+bool ecu_map_lookup(const ecu_map_t *m, uint8_t rows, uint8_t cols, int32_t xq, int32_t x_scale, int32_t yq,
+                    int32_t y_scale, int32_t *out)
+{
+    if (out == NULL || !map_ok(m, rows, cols, x_scale, y_scale)) {
+        return false;
+    }
+    *out = ecu_interp2d(m, rows, cols, xq, x_scale, yq, y_scale);
+    return true;
+}
+
+bool ecu_map_locate(const ecu_map_t *m, uint8_t rows, uint8_t cols, int32_t xq, int32_t x_scale, int32_t yq,
+                    int32_t y_scale, uint8_t *col, uint8_t *row)
+{
+    if (col == NULL || row == NULL || !map_ok(m, rows, cols, x_scale, y_scale)) {
+        return false;
+    }
+    int64_t tx, ty;
+    *col = segment(m->x, cols, x_scale, xq, &tx);
+    *row = segment(m->y, rows, y_scale, yq, &ty);
+    return true;
 }
 
 uint8_t ecu_axis_nearest(const int16_t *axis, uint8_t n, int32_t scale, int32_t q)
@@ -196,8 +247,17 @@ void ecu_engine_compute(const ecu_calib_t *c, const ecu_inputs_t *in, ecu_engine
     pw = apply_pct(pw, out->corr_iat_x10);
     pw = apply_pct(pw, out->corr_crank_x10);
     pw = apply_pct(pw, out->corr_accel_x10);
-    pw += out->dead_time_us;
-    if (pw < 0) pw = 0;
-    if (pw > 65535) pw = 65535;
-    out->pw_us = (uint16_t)pw;
+    /* Corte: combustivel zerado nao energiza o bico, entao nao soma o tempo morto. */
+    if (pw > 0) {
+        pw += out->dead_time_us;
+        if (pw > UINT32_MAX) {
+            pw = UINT32_MAX;
+        }
+        if ((uint64_t)pw > in->cycle_us) {
+            pw = in->cycle_us;
+        }
+    } else {
+        pw = 0;
+    }
+    out->pw_us = (uint32_t)pw;
 }

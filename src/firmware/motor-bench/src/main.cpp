@@ -128,6 +128,7 @@ static void read_bench_sensors(ecu_inputs_t *in)
     in->iat_x10 = 250;    /* fixo na bancada */
     in->vbat_mv = 13800;  /* fixo na bancada */
     in->sync = in->rpm > 0;
+    in->cycle_us = in->rpm == 0 ? UINT32_MAX : ecu_cycle_us_from_rpm(in->rpm);
 }
 
 static void print_serial(const ecu_inputs_t *in, const ecu_outputs_t *o)
@@ -142,7 +143,8 @@ static void print_serial(const ecu_inputs_t *in, const ecu_outputs_t *o)
                   "| ign[%u,%u]=%d.%d avanco=%d.%d | ordem %s (%u graus)\n",
                   in->rpm, in->map_kpa_x10 / 10, in->map_kpa_x10 % 10, in->clt_x10 / 10, abs(in->clt_x10 % 10),
                   in->tps_pct, o->fuel_row, o->fuel_col, o->fuel_cell / 100, o->fuel_cell % 100,
-                  o->fuel_interp_x100 / 100, o->fuel_interp_x100 % 100, o->pw_us / 1000, o->pw_us % 1000, o->ign_row,
+                  o->fuel_interp_x100 / 100, o->fuel_interp_x100 % 100, (unsigned)(o->pw_us / 1000),
+                  (unsigned)(o->pw_us % 1000), o->ign_row,
                   o->ign_col, o->ign_cell / 10, abs(o->ign_cell % 10), o->advance_x10 / 10, abs(o->advance_x10 % 10),
                   seq, spacing);
 }

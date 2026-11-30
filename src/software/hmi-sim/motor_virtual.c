@@ -71,6 +71,7 @@ void motor_virtual_set(motor_virtual_t *m, uint16_t rpm, uint16_t map_kpa_x10, u
     m->in.tps_pct = tps;
     m->in.clt_x10 = clt_x10;
     m->in.sync = rpm > 0;
+    m->in.cycle_us = rpm == 0 ? UINT32_MAX : ecu_cycle_us_from_rpm(rpm);
 }
 
 void motor_virtual_auto(motor_virtual_t *m, bool on)
@@ -117,6 +118,7 @@ static void auto_cycle(motor_virtual_t *m, uint32_t now)
         tps = 25;
     }
     m->in.rpm = (uint16_t)rpm;
+    m->in.cycle_us = rpm == 0 ? UINT32_MAX : ecu_cycle_us_from_rpm((uint16_t)rpm);
     m->in.map_kpa_x10 = (uint16_t)map;
     m->in.tps_pct = (uint8_t)tps;
     /* motor esquenta de 20 para 92 graus em ~2 minutos */
