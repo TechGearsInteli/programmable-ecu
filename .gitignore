@@ -3,7 +3,8 @@ docs-site/build
 docs-site/.docusaurus
 .DS_Store
 
-# Executaveis dos testes de firmware no computador
-src/firmware/test/*.exe
-src/firmware/test/test_table
-src/firmware/test/test_sensor
+# Build do computador (tools/host_build.py) e do PlatformIO
+build/
+.pio/
+src/firmware/**/.pio/
+hmi-sim-dados/
