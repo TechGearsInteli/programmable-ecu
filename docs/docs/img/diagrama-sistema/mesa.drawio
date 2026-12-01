@@ -1,0 +1,13 @@
+<mxfile host="app.diagrams.net" type="device">
+  <diagram id="mesa" name="Mesa">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1500" pageHeight="980" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="2" value="Fonte editável do desenho da mesa: mesa.svg, ao lado deste arquivo. O PNG publicado é a exportação desse SVG. Mesmas cores do carro. A roda desenhada é o padrão de firmware 12+1, não a medição do Fit." style="text;html=1;align=left;verticalAlign=top;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="900" height="100" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

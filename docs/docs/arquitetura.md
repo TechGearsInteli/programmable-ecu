@@ -18,14 +18,14 @@ Task: 1.10.1.7 - Reescrever a arquitetura (retirar OBD como caminho de controle)
 
 ```mermaid
 flowchart TB
-    sensores["Carro: sensores\nCKP e CMP Hall, MAP, TPS, ECT, IAT\nwideband RT, LSU 4.9, 0 a 5 V"]
-    cond["Condicionamento\ndivisor e protecao"]
+    sensores["Carro: sensores\nCKP e CMP Hall, MAP, TPS, CLT, IAT\nwideband RT, LSU 4.9, 0 a 5 V"]
+    cond["Condicionamento\ndivisor em MAP, TPS e wideband\npull-up 3,3 V em CLT, IAT, CKP e CMP"]
     esp["ESP32 do motor\nnucleo em src/firmware/common\ncalcula bico e ignicao"]
-    mos["MOSFETs dos bicos"]
-    buf["Buffer 74HCT244\nbobinas com ICM"]
-    rel["Reles\nbomba e VTEC"]
+    mos["MOSFETs\nbicos, ventoinha e IACV"]
+    buf["Buffer 74HCT244\nbobinas com ignitor"]
+    rel["Terra dos reles do carro\nE7 e E10\nmais rele high-side do VTEC"]
     nep["Saida NEP\nconta-giros e EPS"]
-    s3["ESP32-S3\ntela 4,3 pol touch, LVGL\nso mostra e calibra"]
+    s3["ESP32-S3 Waveshare\ntela 4,3 pol touch, LVGL\nso mostra e calibra"]
     note["Notebook\ngrava firmware e ve dados\nnao e calibrador obrigatorio"]
 
     sensores --> cond --> esp
@@ -38,7 +38,29 @@ flowchart TB
     note -.->|"USB"| s3
 ```
 
-&emsp;O condicionamento fica no meio, entre o carro e o ESP do motor. A S3 não aparece nesse caminho. O notebook entra só por USB, nas duas placas, para gravar o programa e olhar o que a UART já está mandando.
+&emsp;O bloco acima é o resumo. O desenho abaixo mostra as peças como elas são: o que já está no Fit, o que a TechGears faz e o que ainda precisa ser medido neste carro. A fonte editável é o SVG; o PNG é a exportação.
+
+<div align="center">
+
+![Integração da ECU no Fit](./img/diagrama-sistema/carro.png)
+
+<small><strong>Figura 1 - Integração no Fit EX 1.5 Manual 2006, motor L15A6</strong></small>
+
+Fonte: desenho da equipe. Fonte editável: `docs/docs/img/diagrama-sistema/carro.svg` (invólucro diagrams.net em `carro.drawio`). Pinos citados são do manual e ainda estão a confirmar neste carro.
+
+</div>
+
+<div align="center">
+
+![Bancada da ECU](./img/diagrama-sistema/mesa.png)
+
+<small><strong>Figura 2 - Mesa: calculadora, roda simulada em 12+1, potenciômetros e lâmpadas</strong></small>
+
+Fonte: desenho da equipe. Fonte editável: `docs/docs/img/diagrama-sistema/mesa.svg` (invólucro diagrams.net em `mesa.drawio`).
+
+</div>
+
+&emsp;O condicionamento fica no meio, entre o carro e o ESP do motor. MAP, TPS e a wideband 0–5 V passam por divisor e proteção. CLT e IAT são termistores: pull-up de 3,3 V e proteção, sem um segundo divisor. CKP e CMP, Hall de 3 fios segundo o manual, entram com pull-up de 3,3 V, resistor em série e clamp. A S3 não aparece nesse caminho. O notebook entra só por USB, para gravar o programa e olhar os dados.
 
 ## O que entra no ESP do motor
 
@@ -50,21 +72,21 @@ flowchart TB
 
 | Sinal | O que é | Como chega no ESP |
 | --- | --- | --- |
-| CKP | Posição do virabrequim, sensor Hall | Pulso, com proteção, para a entrada de giro |
-| CMP | Posição do comando, sensor Hall | Pulso, com proteção, para a fase |
-| MAP | Pressão do coletor | Tensão analógica, com divisor e proteção |
-| TPS | Posição da borboleta | Tensão analógica, com divisor e proteção |
-| ECT | Temperatura do líquido de arrefecimento | Tensão analógica, com divisor e proteção |
-| IAT | Temperatura do ar admitido | Tensão analógica, com divisor e proteção |
-| Wideband RT | Controlador da sonda Bosch LSU 4.9 | Saída 0–5 V, com divisor para a faixa de 3,3 V |
+| CKP | Posição do virabrequim, Hall de 3 fios (manual: A7) | Pull-up de 3,3 V, série e clamp. Pino a confirmar no carro |
+| CMP | Posição do comando, Hall de 3 fios (manual: A26) | Pull-up de 3,3 V, série e clamp. Pino a confirmar no carro |
+| MAP | Pressão do coletor, 0–5 V | Divisor e proteção. Os 5 V vêm de regulador dedicado |
+| TPS | Posição da borboleta, 0–5 V | Divisor e proteção. Os 5 V vêm de regulador dedicado |
+| CLT | Temperatura do líquido (manual: pino B8) | Pull-up de 3,3 V e proteção, sem segundo divisor |
+| IAT | Temperatura do ar admitido (manual: B17) | Pull-up de 3,3 V e proteção, sem segundo divisor |
+| Wideband RT | Kit RT Performance, sonda Bosch LSU 4.9 | Saída 0–5 V, com divisor. Leitura, não malha fechada |
 
 Fonte: elaborado pelos autores, a partir do recorte da ECU TechGears (task 1.10.1.7).
 
 </div>
 
-&emsp;A sonda LSU 4.9 não liga no ADC. Quem entrega 0–5 V é o controlador wideband RT. Esse valor serve para ver a mistura. Malha fechada que reescreve o mapa sozinha está fora deste desenho: o tempo de bico continua saindo da tabela do ESP do motor.
+&emsp;A sonda LSU 4.9 não liga no ADC. Quem entrega 0–5 V é o controlador do kit wideband RT Performance. Esse valor serve para ver a mistura e, depois, para o datalog. Malha fechada que reescreve o mapa sozinha está fora deste desenho: o tempo de bico continua saindo da tabela do ESP do motor.
 
-&emsp;No núcleo e na tela, a temperatura do líquido ainda se chama CLT. É o mesmo canal do ECT desta página.
+&emsp;No núcleo, na tela e nesta documentação o canal se chama CLT. No manual Honda e na pinagem (B8) o mesmo sensor aparece como ECT (Engine Coolant Temperature).
 
 ## O que o ESP do motor comanda
 
@@ -76,20 +98,21 @@ Fonte: elaborado pelos autores, a partir do recorte da ECU TechGears (task 1.10.
 
 | Saída | Peça no meio | O que aciona |
 | --- | --- | --- |
-| Bicos | MOSFET de cada injetor | Pulso de injeção. O relé não pulsa bico |
-| Bobinas | Buffer 74HCT244 | Pulso para a bobina que já tem módulo de ignição (ICM) |
-| Bomba e VTEC | Relé | Carga que liga e permanece ligada |
-| Conta-giros e EPS | Saída NEP | Pulso de rotação para o painel e para a direção elétrica |
+| Bicos, ventoinha e IACV | MOSFET low-side (lista: IRLZ44N) | Pulso. O relé não pulsa bico. Ventoinha é a FANC (B6). IACV é PWM no A12 |
+| Bobinas | Buffer 74HCT244 | Pulso de 5 V para o ignitor. Sem IGBT. Número de fios a confirmar no carro |
+| Relé principal e bomba | Terra de relé que o carro já tem | E7 (MRLY) e E10 (FPR). A caixa não acrescenta outro relé de bomba |
+| VTEC | Relé high-side nosso (ex.: DNI 0110) | Solenoide 12 V do carro (B15). Pode começar desligado |
+| Conta-giros e EPS | Saída NEP (E26) | Pulso de rotação. Sem ele a EPS pode cortar a assistência |
 
 Fonte: elaborado pelos autores, a partir do recorte da ECU TechGears (task 1.10.1.7).
 
 </div>
 
-&emsp;O GPIO do ESP é 3,3 V. O MOSFET de bico liga com esse nível no gate. O 74HCT244 fica na ignição para entregar ao ICM um pulso no nível que o módulo da bobina espera. Relé não substitui esse pulso: relé é para bomba e VTEC.
+&emsp;O GPIO do ESP é 3,3 V. O MOSFET de bico, de ventoinha e de IACV liga com esse nível no gate. O 74HCT244 fica na ignição para entregar ao ignitor um pulso de 5 V. A bomba já tem relé no carro: a caixa só aterra o comando. O relé que a TechGears acrescenta é o do VTEC, em high-side. Os números de pino são do manual do L15A6 e ainda serão conferidos neste Fit.
 
 ## A tela
 
-&emsp;A HMI é uma ESP32-S3 com tela de 4,3 polegadas, touch capacitivo, desenhada com LVGL. Ela mostra o painel e pede mudança de célula, correção e ficha. Quem aceita ou recusa é o ESP do motor.
+&emsp;A HMI é a Waveshare ESP32-S3-Touch-LCD-4.3, versão com toque, escolhida em 1º de dezembro de 2026. Nada foi comprado ainda, e o Celso ainda confirma o LVGL nessa placa. O desenho das telas é LVGL. A tela mostra o painel e pede mudança de célula, correção e ficha. Quem aceita ou recusa é o ESP do motor.
 
 &emsp;A ligação entre as placas são três fios em 3,3 V: TX, RX e GND. A telemetria sai 20 vezes por segundo (a cada 50 ms). Pedido de calibração usa a mesma UART, com resposta. Se a tela travar ou for desligada, o motor continua com o último mapa válido.
 
@@ -115,7 +138,7 @@ Fonte: elaborado pelos autores, a partir do recorte da ECU TechGears (task 1.10.
 | Sensores direto, com divisor e proteção | Ler o motor pela porta OBD para controlar |
 | Núcleo em `src/firmware/common` como autoridade do mapa | Calibração por navegador |
 | UART a 20 mensagens por segundo | Fio de sensor, bico ou bobina na S3 |
-| MOSFET de bico, 74HCT244 com ICM, relé de bomba e VTEC, saída NEP | Malha fechada de lambda que aprende o mapa sozinha |
+| MOSFET de bico, ventoinha e IACV; 74HCT244; terra dos relés do carro; relé do VTEC; NEP | Malha fechada de lambda que aprende o mapa sozinha |
 | Notebook só para gravar e acompanhar | Emular a rede Honda ou o imobilizador |
 
 Fonte: elaborado pelos autores, alinhado ao contexto de decisões da equipe e à task 1.10.1.7.

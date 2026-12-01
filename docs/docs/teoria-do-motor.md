@@ -77,7 +77,7 @@ flowchart LR
 
 ### No escape — medir o resultado e corrigir
 
-&emsp;Quando os gases queimados passam pelo escapamento, a **sonda lambda** mede o teor de oxigênio remanescente, revelando se a mistura queimada estava rica ou pobre. A ECU usa essa leitura como **realimentação de malha fechada**: ajusta o fator de correção de combustível para os próximos ciclos, mantendo a mistura próxima do alvo. Esse controle melhora o consumo, reduz emissões e preserva o funcionamento do catalisador.
+&emsp;Quando os gases queimados passam pelo escapamento, a **sonda lambda** mede o teor de oxigênio remanescente, revelando se a mistura queimada estava rica ou pobre. Em muitas centrais de fábrica essa leitura vira **malha fechada**: a ECU mexe sozinha no combustível dos ciclos seguintes. Nesta ECU da TechGears isso está fora do recorte. A wideband entra como leitura (e, depois, datalog). O tempo de bico continua saindo do mapa, não de um corretor que aprende sozinho.
 
 <div align="center">
 <small><strong style={{fontSize: '12px'}}>Quadro 2: Ação da ECU em cada tempo do motor</strong></small>
@@ -87,7 +87,7 @@ flowchart LR
 | 1. Admissão   | MAP, RPM (CKP), TPS, IAT  | Calcula a carga de ar e comanda o tempo de injeção (mistura ar-combustível) |
 | 2. Compressão | RPM (CKP), carga, CLT     | Consulta o mapa de ignição, define o avanço e carrega a bobina (_dwell_)    |
 | 3. Combustão  | RPM (CKP), (detonação)    | Dispara a faísca no ângulo exato para máximo torque sem detonação           |
-| 4. Escape     | Sonda lambda (O₂)         | Mede a mistura queimada e corrige o combustível em malha fechada            |
+| 4. Escape     | Sonda lambda (O₂)         | Mede a mistura queimada. Nesta ECU a leitura não reescreve o mapa           |
 
 <small style={{marginTop: '4px', fontSize: '10px'}}>Fonte: Material produzido pelo grupo, 2026.</small>
 
@@ -117,7 +117,7 @@ flowchart LR
 
 &emsp;**Estequiométrica (λ = 1).** É o alvo na maior parte da operação em carga parcial, porque garante queima completa, bom equilíbrio entre consumo e potência e, principalmente, é a condição em que o **catalisador de três vias** trabalha com máxima eficiência no tratamento dos gases.
 
-&emsp;O papel da ECU é justamente **acertar o lambda alvo** dosando o combustível: ela calcula quanto injetar para atingir a mistura desejada em cada condição e usa a leitura da sonda lambda no escape como realimentação para corrigir desvios (o controle de malha fechada descrito na seção anterior).
+&emsp;O papel desta ECU é **acertar a mistura pelo mapa**: ela calcula quanto injetar para a condição de rotação e carga, com as correções de temperatura, ar, partida, bateria e aceleração. A wideband mostra o lambda que resultou. Ela não fecha a malha para corrigir o mapa sozinha.
 
 <div align="center">
 <small><strong style={{fontSize: '12px'}}>Quadro 3: Faixas de lambda e seus efeitos</strong></small>
@@ -142,9 +142,9 @@ flowchart LR
 
 &emsp;**TPS — posição da borboleta.** Indica o quanto o acelerador está aberto, em porcentagem, revelando a **demanda do condutor**. É um **potenciômetro** (resistor variável) e produz um **sinal analógico**, uma tensão que cresce com a abertura (tipicamente ~0,5 V fechado a ~4,5 V em plena abertura). Sua taxa de variação é usada no enriquecimento de aceleração.
 
-&emsp;**CLT — temperatura do líquido de arrefecimento.** Informa se o motor está frio ou já aquecido, base para a correção de partida a frio. É um **termistor NTC** (_Negative Temperature Coefficient_): sua resistência **diminui** conforme a temperatura sobe. Ligado em um divisor de tensão (um arranjo de dois resistores que transforma a variação de resistência do sensor em uma variação de tensão que a ECU consegue medir), produz um **sinal analógico** não linear, que a ECU converte em °C por uma tabela.
+&emsp;**CLT — temperatura do líquido de arrefecimento.** Informa se o motor está frio ou já aquecido, base para a correção de partida a frio. No manual Honda o mesmo sensor aparece como ECT. É um **termistor NTC** (_Negative Temperature Coefficient_): sua resistência **diminui** conforme a temperatura sobe. O resistor de pull-up a 3,3 V, junto com o NTC, forma o arranjo que transforma a resistência em tensão. Não há um segundo divisor de 5 V para 3,3 V nesse canal. O sinal é **analógico** e não linear, e a ECU converte em °C por uma tabela.
 
-&emsp;**IAT — temperatura do ar admitido.** Mede a temperatura do ar que entra, necessária para corrigir a **densidade** do ar no cálculo da massa (ar quente é menos denso e contém menos oxigênio). Funciona como o CLT: é um **termistor NTC** lido como **sinal analógico** por divisor de tensão.
+&emsp;**IAT — temperatura do ar admitido.** Mede a temperatura do ar que entra, necessária para corrigir a **densidade** do ar no cálculo da massa (ar quente é menos denso e contém menos oxigênio). Funciona como o CLT: é um **termistor NTC** lido como **sinal analógico**, com pull-up a 3,3 V e proteção.
 
 <div align="center">
 <small><strong style={{fontSize: '12px'}}>Quadro 4: Sensores de entrada da ECU e seus sinais elétricos</strong></small>
@@ -161,7 +161,7 @@ flowchart LR
 
 </div>
 
-&emsp;A correspondência desses sensores com os dados disponíveis via OBD-II na Fase 1 está detalhada na página de [Arquitetura](/arquitetura).
+&emsp;Como esses sensores entram na ECU do Fit, com duas placas e sem leitura de controle pela porta OBD, está na página de [Arquitetura](/arquitetura).
 
 ## Os injetores de combustível
 
@@ -243,11 +243,17 @@ Passo 2 — interpolar pela carga (60 kPa está no meio entre 50 e 70):
 
 ## Correções de injeção
 
-&emsp;O valor lido no mapa de combustível é apenas o **ponto de partida**. Sobre ele, a ECU aplica **correções** que ajustam a quantidade de combustível para situações que o mapa base, sozinho, não cobre. Três correções são fundamentais.
+&emsp;O valor lido no mapa de combustível é apenas o **ponto de partida**. Sobre ele, a ECU aplica **correções** que ajustam a quantidade de combustível para situações que o mapa base, sozinho, não cobre. No núcleo desta ECU as correções em curva são cinco: aquecimento, ar, partida, tempo morto e aceleração. Corte de desaceleração e limitador de rotação são proteções à parte, não uma malha de lambda.
 
-&emsp;**Partida a frio e aquecimento (enriquecimento de aquecimento).** Com o motor frio, parte do combustível se condensa nas paredes frias do coletor e se vaporiza mal, então menos combustível chega de fato vaporizado ao cilindro; além disso, uma mistura mais rica ajuda a manter a queima estável enquanto o motor está frio. Por isso a ECU **adiciona combustível** quando o motor está frio, em uma quantidade que depende da temperatura do líquido (CLT) e que vai **diminuindo** conforme o motor aquece, até zerar (100% = sem correção) na temperatura de operação. Logo após a partida, há ainda um enriquecimento extra por alguns segundos para estabilizar a marcha lenta.
+&emsp;**Aquecimento (CLT).** Com o motor frio, parte do combustível se condensa nas paredes frias do coletor e se vaporiza mal, então menos combustível chega de fato vaporizado ao cilindro. A ECU **adiciona combustível** numa quantidade que depende da temperatura do líquido e que vai **diminuindo** conforme o motor aquece, até zerar na temperatura de operação.
 
-&emsp;**Enriquecimento de aceleração.** Quando o condutor pisa fundo de repente, o ar preenche o coletor quase instantaneamente, mas o combustível "atrasa" — parte dele forma um filme nas paredes do coletor e demora a chegar ao cilindro. Sem correção, a mistura fica momentaneamente **pobre**, causando uma hesitação ou "engasgo". Para compensar, a ECU detecta a abertura rápida da borboleta (pela taxa de variação do TPS) e injeta um **acréscimo transitório** de combustível durante um curto intervalo — o equivalente eletrônico da "bomba de aceleração" dos carburadores. **É por isso que o enriquecimento de aceleração é necessário:** ele cobre o atraso do combustível em relação ao ar nos transientes, evitando a falha por mistura pobre.
+&emsp;**Partida (CLT).** Só enquanto a rotação é a de partida. É um enriquecimento a mais para o motor pegar, também em função do CLT, e não fica valendo o tempo todo em que o motor está frio.
+
+&emsp;**Ar (IAT).** Ar quente é menos denso. A correção pela temperatura do ar admitido ajusta o combustível a essa densidade.
+
+&emsp;**Tempo morto do bico (tensão da bateria).** O injetor demora um pouco para abrir de fato. Esse atraso depende da tensão da bateria e é **somado** ao tempo calculado, em vez de multiplicar a célula do mapa.
+
+&emsp;**Enriquecimento de aceleração (TPSdot).** Quando o condutor pisa de repente, o ar preenche o coletor quase instantaneamente, mas o combustível "atrasa" — parte dele forma um filme nas paredes do coletor e demora a chegar ao cilindro. Sem correção, a mistura fica momentaneamente **pobre**, causando uma hesitação ou "engasgo". A ECU olha a taxa de variação do TPS e injeta um **acréscimo transitório** de combustível — o equivalente eletrônico da "bomba de aceleração" dos carburadores.
 
 &emsp;**Corte de combustível (desaceleração e limitador de rotação).** Em duas situações a ECU faz o oposto — **corta** o combustível:
 
@@ -259,8 +265,11 @@ Passo 2 — interpolar pela carga (60 kPa está no meio entre 50 e 70):
 
 | Correção                     | Quando ocorre (gatilho)                              | O que a ECU faz                                            | Por quê                                                    |
 | ---------------------------- | ---------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------- |
-| Aquecimento / partida a frio | Motor frio (CLT baixa)                               | Adiciona combustível, decrescente até a temperatura normal | Combustível condensa e vaporiza mal a frio                 |
-| Enriquecimento de aceleração | Abertura rápida da borboleta (TPS subindo)           | Injeta um pulso extra transitório de combustível           | O combustível atrasa em relação ao ar; evita mistura pobre |
+| Aquecimento                  | Motor frio (CLT baixa)                               | Adiciona combustível, decrescente até a temperatura normal | Combustível condensa e vaporiza mal a frio                 |
+| Partida                      | Rotação de partida e CLT baixa                       | Adiciona combustível só nessa fase                         | Ajuda o motor a pegar                                      |
+| Ar                           | Temperatura do ar admitido (IAT)                     | Ajusta o combustível pela densidade do ar                  | Ar quente enche menos o cilindro                           |
+| Tempo morto                  | Tensão da bateria                                    | Soma o atraso de abertura do bico ao tempo calculado       | O injetor não abre na hora em que o pulso começa           |
+| Enriquecimento de aceleração | Abertura rápida da borboleta (TPSdot)                | Injeta um acréscimo transitório de combustível             | O combustível atrasa em relação ao ar; evita mistura pobre |
 | Corte na desaceleração       | Pé fora do acelerador + RPM alta + borboleta fechada | Corta a injeção temporariamente                            | Não há demanda de potência; economiza e reduz emissões     |
 | Limitador de rotação         | RPM atinge o limite máximo                           | Corta combustível e/ou faísca                              | Protege o motor contra excesso de rotação                  |
 
@@ -270,7 +279,7 @@ Passo 2 — interpolar pela carga (60 kPa está no meio entre 50 e 70):
 
 ## Por que isso importa para o projeto
 
-&emsp;Em um motor de 4 cilindros, os tempos são defasados de 180° entre si, de forma que sempre há um cilindro em combustão a cada meia volta do virabrequim — o que mantém o giro suave. A ECU gerencia a injeção e a ignição de cada cilindro de forma independente, na ordem de queima (comumente 1-3-4-2). Entender esse encadeamento é a base para os dois mapas centrais do projeto, o de combustível e o de ignição, e para a estratégia de leitura em duas fases (OBD-II e sensores diretos) detalhada na página de [Arquitetura](/arquitetura). Na **Fase 1**, a ECU apenas _lê_ essas grandezas de um motor real; na **Fase 2**, passa de fato a _comandar_ injeção e ignição em cada tempo.
+&emsp;Em um motor de 4 cilindros, os tempos são defasados de 180° entre si, de forma que sempre há um cilindro em combustão a cada meia volta do virabrequim — o que mantém o giro suave. A ECU gerencia a injeção e a ignição de cada cilindro de forma independente, na ordem de queima 1-3-4-2 do L15A6. Esse encadeamento é a base dos mapas de combustível e de ignição. A nossa ECU passa a comandar o motor depois de funcionar na mesa. Não há etapa obrigatória só de escuta no carro, nem leitura pela porta OBD para decidir o bico. O desenho está na página de [Arquitetura](/arquitetura).
 
 ## Referências
 

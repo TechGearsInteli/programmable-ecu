@@ -8,23 +8,33 @@ sidebar_position: 1
 
 <div style={{textAlign: 'justify'}}>
 
-&emsp;A **Programmable ECU** é uma ECU (Electronic Control Unit) de código aberto desenvolvida pela [TechGears](https://techgears.app), clube universitário do Inteli. O projeto tem como objetivo construir do zero um sistema de gerenciamento eletrônico para motores de combustão interna de 4 cilindros, desde o hardware até a interface de calibração.
+&emsp;A **Programmable ECU** é a central de código aberto da [TechGears](https://techgears.app), clube universitário do Inteli. Ela entra no lugar da central Honda do **Fit EX 1.5 Manual 2006** da liga (motor L15A6), no mesmo plugue, sem cortar o chicote do carro até cada sensor. Isso só acontece depois que o programa funciona na mesa.
 
-&emsp;A ECU lê sensores do motor (rotação, pressão, temperatura, posição da borboleta e mistura ar-combustível), calcula em tempo real o tempo de injeção e o momento de ignição, e expõe uma interface web via Wi-Fi para que o calibrador ajuste os mapas e acompanhe a telemetria sem precisar instalar nenhum software.
+&emsp;São duas placas. O **ESP32 do motor** é a calculadora: lê os sensores, calcula o tempo de bico e o avanço, e comanda as saídas. O núcleo está em `src/firmware/common`. A **ESP32-S3 com tela de 4,3"** é só a interface (LVGL): mostra e pede. As duas conversam por UART, a 20 mensagens por segundo. Nenhum fio de sensor, bico ou bobina vai à tela. O notebook grava o firmware e acompanha os dados. Ele não é o calibrador, e não há página web nem Wi-Fi nesse caminho. A porta OBD do carro não comanda o motor.
+
+<div align="center">
+
+![Integração da ECU no Fit](./img/diagrama-sistema/carro.png)
+
+<small><strong>Figura 1 - O que já está no Fit e o que a TechGears faz</strong></small>
+
+Fonte: desenho da equipe. O detalhe, a mesa e a fonte editável estão na página de [Arquitetura](/arquitetura).
+
+</div>
 
 ## O que você vai encontrar aqui
 
-&emsp;Esta documentação cobre todo o projeto, do estudo inicial à validação em veículo real:
+&emsp;O que já está escrito neste site:
 
-- **Teoria do Motor**: fundamentos de motores de combustão, sensores e controle de mistura ar-combustível
-- **Hardware**: diagrama de blocos, lista de componentes e guia de instalação no veículo
-- **Firmware**: arquitetura em camadas, leitura de sensores, cálculo de injeção e controle de ignição
-- **Calibração**: passo a passo para partir o motor e ajustar o mapa de combustível
-- **Decisões de Projeto**: ADRs documentando as escolhas técnicas e o escopo da V1
-- **Guia de Uso**: como contribuir com a documentação, rodar localmente e entender o pipeline de CI
+- **[Contexto das decisões](/contexto-decisoes)**: o recorte em vigor
+- **[Arquitetura](/arquitetura)**: as duas placas, o diagrama pictórico do carro e o da mesa
+- **[Teoria do motor](/teoria-do-motor)**: o ciclo e o que a ECU calcula
+- **[Protocolo UART](/protocolo-uart)**, **[núcleo de calibração](/nucleo-calibracao)** e **[HMI na S3](/hmi-s3)**: o que o código da `main` já faz
+
+&emsp;Hardware, instalação no veículo, o passo a passo de calibração na tela e o troubleshooting ainda vão entrar. São as tasks seguintes da mesma história de documentação. Não há controle do motor pela porta OBD.
 
 ## Repositório
 
-&emsp;O código-fonte, esquemáticos e mapas de calibração estão em [github.com/TechGearsInteli/programmable-ecu](https://github.com/TechGearsInteli/programmable-ecu).
+&emsp;O código-fonte está em [github.com/TechGearsInteli/programmable-ecu](https://github.com/TechGearsInteli/programmable-ecu).
 
 </div>

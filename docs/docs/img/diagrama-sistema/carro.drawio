@@ -1,0 +1,13 @@
+<mxfile host="app.diagrams.net" type="device">
+  <diagram id="carro" name="Carro">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1680" pageHeight="1180" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="2" value="Fonte editável do desenho do carro: carro.svg, ao lado deste arquivo. O PNG publicado é a exportação desse SVG. Edite o SVG (peças desenhadas, não símbolos IEC) e exporte o PNG de novo. Legenda: verde = já está no Fit; azul = a TechGears faz; laranja = peça nossa que o carro não tem (tela, wideband, relé do VTEC); tracejado amarelo = a confirmar no carro." style="text;html=1;align=left;verticalAlign=top;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="900" height="120" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

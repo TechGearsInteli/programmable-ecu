@@ -17,7 +17,7 @@ Esta pasta reúne o contexto que uma pessoa nova no time, ou um agente como o Cl
 Os arquivos daqui resumem e apontam. Quando houver detalhe técnico, vale a página original:
 
 - `docs/docs/contexto-decisoes.md`: **o recorte em vigor**. Ganha de qualquer outra página.
-- `docs/docs/arquitetura.md`: desenho vigente das duas placas (1.10.1.7). `teoria-do-motor.md` e `estudo-hardware-ecu.md` continuam base de estudo, com partes anteriores ao recorte; veja os avisos em `fundamentos-do-projeto.md`.
+- `docs/docs/arquitetura.md`, `visao-geral.md`, `teoria-do-motor.md` e `contexto-decisoes.md`: alinhados ao recorte (1.10.1.1, 1.10.1.2 e 1.10.1.7). `estudo-hardware-ecu.md` continua base de estudo, com partes anteriores ao recorte; veja os avisos em `fundamentos-do-projeto.md`.
 - `docs/docs/protocolo-uart.md`, `nucleo-calibracao.md`, `hmi-s3.md` e `tutorial-hmi.md`: o que foi implementado nas features 1.6 e 1.7.
 
 ## Como manter

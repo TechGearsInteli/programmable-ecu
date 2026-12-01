@@ -11,11 +11,11 @@ A ECU é da **TechGears**, clube universitário do Inteli, com firmware próprio
 
 ## 2. Hierarquia das fontes (leia antes de confiar numa página)
 
-1. **`docs/docs/contexto-decisoes.md`**: o recorte em vigor. É a decisão do Eduardo de 29 out. 2026, atualizada em 11 nov. 2026. Ganha de tudo.
+1. **`docs/docs/contexto-decisoes.md`**: o recorte em vigor. Decisão de 29 out. 2026, com acréscimos em 11 nov., 16 nov., 30 nov. e 1º dez. 2026. Ganha de tudo.
 2. As páginas das features entregues (`protocolo-uart.md`, `nucleo-calibracao.md`, `hmi-s3.md`, `tutorial-hmi.md`) descrevem o que já existe no código.
 3. `arquitetura.md`, `teoria-do-motor.md` e `estudo-hardware-ecu.md` são estudo de base, parte dele **anterior ao recorte**:
-   - **`visao-geral.md`** ainda fala de interface web via Wi-Fi. Isso saiu do escopo. A task 1.10.1.1 reescreve essa página.
-   - **`arquitetura.md`** foi reescrita na 1.10.1.7: duas placas, sensores direto com condicionamento, UART e a tela na S3. OBD fica só como nota de que não comanda o motor. Não há Fase 1 de OBD nem calibração por navegador.
+   - **`visao-geral.md`** (1.10.1.1) e **`teoria-do-motor.md`** (1.10.1.2) foram alinhadas a este recorte: duas placas, Fit EX 1.5 Manual 2006, sem Wi-Fi e sem Fase 1 de OBD.
+   - **`arquitetura.md`** foi reescrita na 1.10.1.7 e ganhou o diagrama pictórico do carro e o da mesa. OBD fica só como nota de que não comanda o motor. Não há calibração por navegador.
    - **`estudo-hardware-ecu.md` (feature 1.3)** recomendava STM32 no motor. **O recorte escolheu o ESP32.** O STM32 só volta se o ESP reprovar no teste de capacidade (1.5.1.9: não perder dente da roda fônica).
    - O estudo de sonda lambda continua útil, mas **malha fechada de lambda está fora** do recorte.
 
@@ -31,7 +31,7 @@ A ECU é da **TechGears**, clube universitário do Inteli, com firmware próprio
                                             (painel, alertas, edição dos mapas)
 ```
 
-O desenho com CKP/CMP Hall, wideband, buffer 74HCT244, relé de bomba e VTEC e saída NEP está em `docs/docs/arquitetura.md`. O bloco acima é o resumo do recorte de novembro (CLT, driver de bobina ainda em aberto, relé de bomba e ventoinha).
+O desenho pictórico e o caminho elétrico de 1º de dezembro (Hall segundo o manual, 74HCT244, terra dos relés que o carro já tem, relé high-side do VTEC, NEP, ventoinha) estão em `docs/docs/arquitetura.md`. O bloco acima é o resumo de novembro.
 
 - **ESP do motor (ESP32 sem tela):**
   - lê os sensores e calcula o tempo de injeção (PW) e o avanço;
@@ -61,7 +61,7 @@ O desenho com CKP/CMP Hall, wideband, buffer 74HCT244, relé de bomba e VTEC e s
 - mesa antes do carro;
 - sem etapa de só escutar o carro;
 - mapa e tela no modelo FuelTech;
-- bomba por relé nosso;
+- a bomba já tem relé no carro; a caixa aterra o comando;
 - sem emular a rede Honda nem o imobilizador;
 - simulador LVGL antes de gravar na S3;
 - a demo visual (PR #178) não é produto.
@@ -76,13 +76,14 @@ O desenho com CKP/CMP Hall, wideband, buffer 74HCT244, relé de bomba e VTEC e s
 - turbo, nitro, controle de tração, datalog de centenas de canais e tunagem remota.
 
 **Falta dado (não é indecisão):**
-- ano, motor e câmbio do Fit;
-- foto e pinagem do conector da central;
-- se o CKP é indutivo ou Hall, e o desenho da roda fônica;
-- se o imobilizador impede a partida;
+- foto, etiqueta e pinagem real dos três plugues deste carro;
+- amplitude e cores do CKP/CMP, ohms do bico, fios da bobina e da IACV;
+- a roda fônica deste carro (o firmware usa 12+1; 60-2 é do L15A7);
+- se o imobilizador, o painel ou a EPS atrapalham na primeira partida;
 - o que o laboratório do Inteli tem;
-- o modelo exato da S3 e do MOSFET;
 - a autorização da liga.
+
+O carro já está confirmado (Fit EX 1.5 Manual 2006, L15A6). A tela escolhida é a Waveshare ESP32-S3-Touch-LCD-4.3 e o MOSFET da lista é o IRLZ44N. Nada foi comprado.
 
 ## 5. Ordem do trabalho
 
