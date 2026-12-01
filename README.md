@@ -6,7 +6,7 @@ ECU (Electronic Control Unit) programável de código aberto para motores de com
 
 ## Visão Geral
 
-A Programmable ECU lê sensores do motor, calcula o tempo de injeção de combustível e o momento de ignição em tempo real, e expõe uma interface web via Wi-Fi para calibração e telemetria.
+A Programmable ECU lê os sensores no ESP32 do motor, calcula o tempo de injeção e o momento de ignição, e mostra e calibra esses dados na ESP32-S3 com tela, pela UART. O notebook só grava o firmware e acompanha os dados.
 
 ## Estrutura do repositório
 

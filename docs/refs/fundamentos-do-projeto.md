@@ -14,7 +14,8 @@ A ECU é da **TechGears**, clube universitário do Inteli, com firmware próprio
 1. **`docs/docs/contexto-decisoes.md`**: o recorte em vigor. É a decisão do Eduardo de 29 out. 2026, atualizada em 11 nov. 2026. Ganha de tudo.
 2. As páginas das features entregues (`protocolo-uart.md`, `nucleo-calibracao.md`, `hmi-s3.md`, `tutorial-hmi.md`) descrevem o que já existe no código.
 3. `arquitetura.md`, `teoria-do-motor.md` e `estudo-hardware-ecu.md` são estudo de base, parte dele **anterior ao recorte**:
-   - **`visao-geral.md`** ainda fala de interface web via Wi-Fi, e **`arquitetura.md`** ainda tem a "Fase 1: leitura via porta OBD-II". **As duas coisas saíram do escopo.** As tasks 1.10.1.1 e 1.10.1.7 vão reescrever essas páginas.
+   - **`visao-geral.md`** ainda fala de interface web via Wi-Fi. Isso saiu do escopo. A task 1.10.1.1 reescreve essa página.
+   - **`arquitetura.md`** foi reescrita na 1.10.1.7: duas placas, sensores direto com condicionamento, UART e a tela na S3. OBD fica só como nota de que não comanda o motor. Não há Fase 1 de OBD nem calibração por navegador.
    - **`estudo-hardware-ecu.md` (feature 1.3)** recomendava STM32 no motor. **O recorte escolheu o ESP32.** O STM32 só volta se o ESP reprovar no teste de capacidade (1.5.1.9: não perder dente da roda fônica).
    - O estudo de sonda lambda continua útil, mas **malha fechada de lambda está fora** do recorte.
 
@@ -29,6 +30,8 @@ A ECU é da **TechGears**, clube universitário do Inteli, com firmware próprio
                                             ESP32-S3 + tela 4,3" touch
                                             (painel, alertas, edição dos mapas)
 ```
+
+O desenho com CKP/CMP Hall, wideband, buffer 74HCT244, relé de bomba e VTEC e saída NEP está em `docs/docs/arquitetura.md`. O bloco acima é o resumo do recorte de novembro (CLT, driver de bobina ainda em aberto, relé de bomba e ventoinha).
 
 - **ESP do motor (ESP32 sem tela):**
   - lê os sensores e calcula o tempo de injeção (PW) e o avanço;
