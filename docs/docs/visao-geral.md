@@ -10,7 +10,7 @@ sidebar_position: 1
 
 &emsp;A **Programmable ECU** é a central de código aberto da [TechGears](https://techgears.app), clube universitário do Inteli. Ela entra no lugar da central Honda do **Fit EX 1.5 Manual 2006** da liga (motor L15A6), no mesmo plugue, sem cortar o chicote do carro até cada sensor. Isso só acontece depois que o programa funciona na mesa.
 
-&emsp;São duas placas. O **ESP32 do motor** é a calculadora: lê os sensores, calcula o tempo de bico e o avanço, e comanda as saídas. O núcleo está em `src/firmware/common`. A **ESP32-S3 com tela de 4,3"** é só a interface (LVGL): mostra e pede. As duas conversam por UART, a 20 mensagens por segundo. Nenhum fio de sensor, bico ou bobina vai à tela. O notebook grava o firmware e acompanha os dados. Ele não é o calibrador, e não há página web nem Wi-Fi nesse caminho. A porta OBD do carro não comanda o motor.
+&emsp;A calculadora é a **ESP32-S3 DevKitC-1 N8R2**: uma no motor e uma reserva, que na mesa simula a roda. O núcleo está em `src/firmware/common`. A interface é outra placa, a **Waveshare ESP32-S3-Touch-LCD-4.3** (LVGL): só mostra e pede. As duas conversam por UART, a 20 mensagens por segundo. Nenhum fio de sensor, bico ou bobina vai à tela. O notebook grava o firmware e acompanha os dados. Ele não é o calibrador, e não há página web nem Wi-Fi nesse caminho. A porta OBD do carro não comanda o motor.
 
 <div align="center">
 

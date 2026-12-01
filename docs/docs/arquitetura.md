@@ -10,7 +10,7 @@ sidebar_position: 2
 
 Task: 1.10.1.7 - Reescrever a arquitetura (retirar OBD como caminho de controle) (#191)
 
-&emsp;A ECU TechGears do Fit da liga tem **duas placas**. O **ESP32 do motor** lê os sensores, calcula o tempo de bico e o avanço e comanda as saídas. A **ESP32-S3 com tela de 4,3" touch** só mostra e calibra. As duas conversam por UART, a 20 mensagens por segundo. Nenhum fio de sensor, bico ou bobina chega à S3. O notebook grava firmware e acompanha dados; ele não é o calibrador obrigatório.
+&emsp;A calculadora do motor, decisão de 1º de dezembro de 2026, é a **ESP32-S3 DevKitC-1 N8R2** (clone OEM da Smartkits). São duas placas desse modelo: uma no motor e uma de reserva, que na mesa simula a roda fônica. Ela substitui a ESP32 DevKitC V4 clássica. A IHM é outra peça, a **Waveshare ESP32-S3-Touch-LCD-4.3**, e não é essa DevKit. A calculadora lê os sensores, calcula o tempo de bico e o avanço e comanda as saídas. A tela só mostra e calibra. As duas conversam por UART, a 20 mensagens por segundo. Nenhum fio de sensor, bico ou bobina chega à tela. O notebook grava firmware e acompanha dados; ele não é o calibrador obrigatório.
 
 &emsp;O cálculo mora no núcleo em C de `src/firmware/common`. A tela pede um número e o ESP do motor confere o limite e responde com o valor que está valendo. Detalhe do frame em [Protocolo UART](/protocolo-uart). Detalhe do tempo de injeção e dos mapas em [Núcleo de cálculo e calibração](/nucleo-calibracao). As telas em [HMI na S3](/hmi-s3).
 
@@ -20,7 +20,7 @@ Task: 1.10.1.7 - Reescrever a arquitetura (retirar OBD como caminho de controle)
 flowchart TB
     sensores["Carro: sensores\nCKP e CMP Hall, MAP, TPS, CLT, IAT\nwideband RT, LSU 4.9, 0 a 5 V"]
     cond["Condicionamento\ndivisor em MAP, TPS e wideband\npull-up 3,3 V em CLT, IAT, CKP e CMP"]
-    esp["ESP32 do motor\nnucleo em src/firmware/common\ncalcula bico e ignicao"]
+    esp["ESP32-S3 DevKitC-1 N8R2\nnucleo em src/firmware/common\ncalcula bico e ignicao"]
     mos["MOSFETs\nbicos, ventoinha e IACV"]
     buf["Buffer 74HCT244\nbobinas com ignitor"]
     rel["Terra dos reles do carro\nE7 e E10\nmais rele high-side do VTEC"]
@@ -38,33 +38,53 @@ flowchart TB
     note -.->|"USB"| s3
 ```
 
-&emsp;O bloco acima é o resumo. O desenho abaixo mostra as peças como elas são: o que já está no Fit, o que a TechGears faz e o que ainda precisa ser medido neste carro. A fonte editável é o SVG; o PNG é a exportação.
+&emsp;O bloco acima é o resumo. As figuras abaixo são fio a fio: cada faixa colorida é uma ligação, com o pino Honda no meio e o GPIO da S3 N8R2 na ponta. A fonte editável é o SVG. O firmware do repositório ainda usa os pinos da ESP32 clássica (pots em 35, 33, 32 e 34; UART em 17 e 16). O Lucas troca esses números num PR só de código. O desenho já é o mapa novo.
 
 <div align="center">
 
-![Integração da ECU no Fit](./img/diagrama-sistema/carro.png)
+![Entradas do carro, fio a fio](./img/diagrama-sistema/carro.png)
 
-<small><strong>Figura 1 - Integração no Fit EX 1.5 Manual 2006, motor L15A6</strong></small>
+<small><strong>Figura 1 - Carro, entradas: sensor, plugue Honda, condicionamento e GPIO da S3 N8R2</strong></small>
 
-Fonte: desenho da equipe. Fonte editável: `docs/docs/img/diagrama-sistema/carro.svg` (invólucro diagrams.net em `carro.drawio`). Pinos citados são do manual e ainda estão a confirmar neste carro.
+Fonte: desenho da equipe. SVG editável: `docs/docs/img/diagrama-sistema/carro.svg`. Pinos Honda: manual L15A1 IN / L15A6, a confirmar neste carro.
 
 </div>
 
 <div align="center">
 
-![Bancada da ECU](./img/diagrama-sistema/mesa.png)
+![Saídas do carro, fio a fio](./img/diagrama-sistema/carro-saidas.png)
 
-<small><strong>Figura 2 - Mesa: calculadora, roda simulada em 12+1, potenciômetros e lâmpadas</strong></small>
+<small><strong>Figura 2 - Carro, saídas: GPIO, driver com pull-down de 10 kΩ, plugue e peça</strong></small>
 
-Fonte: desenho da equipe. Fonte editável: `docs/docs/img/diagrama-sistema/mesa.svg` (invólucro diagrams.net em `mesa.drawio`).
+Fonte: desenho da equipe. SVG editável: `docs/docs/img/diagrama-sistema/carro-saidas.svg`.
 
 </div>
 
-&emsp;O condicionamento fica no meio, entre o carro e o ESP do motor. MAP, TPS e a wideband 0–5 V passam por divisor e proteção. CLT e IAT são termistores: pull-up de 3,3 V e proteção, sem um segundo divisor. CKP e CMP, Hall de 3 fios segundo o manual, entram com pull-up de 3,3 V, resistor em série e clamp. A S3 não aparece nesse caminho. O notebook entra só por USB, para gravar o programa e olhar os dados.
+<div align="center">
+
+![Alimentação, terras e UART](./img/diagrama-sistema/carro-alimentacao.png)
+
+<small><strong>Figura 3 - Carro, alimentação, terras e UART. O E7 não tem GPIO</strong></small>
+
+Fonte: desenho da equipe. SVG editável: `docs/docs/img/diagrama-sistema/carro-alimentacao.svg`.
+
+</div>
+
+<div align="center">
+
+![Mesa, fio a fio](./img/diagrama-sistema/mesa.png)
+
+<small><strong>Figura 4 - Mesa: reserva S3 N8R2 na roda 12+1, potenciômetros, lâmpadas e os mesmos GPIOs</strong></small>
+
+Fonte: desenho da equipe. SVG editável: `docs/docs/img/diagrama-sistema/mesa.svg`. O firmware de bancada ainda não acende essas lâmpadas.
+
+</div>
+
+&emsp;MAP, TPS e a wideband 0–5 V passam por divisor e proteção, com teto de cerca de 2,8 V no pino, porque o ADC da S3 é preciso só até cerca de 2,9 V. CLT e IAT são termistores: pull-up de 3,3 V e proteção, sem um segundo divisor, com o mesmo teto. CKP e CMP, Hall de 3 fios segundo o manual, entram com pull-up de 3,3 V, resistor em série e clamp. Todo gate de MOSFET e toda entrada do 74HCT244 levam pull-down de 10 kΩ. A tela não entra nesse caminho. O notebook entra só por USB.
 
 ## O que entra no ESP do motor
 
-&emsp;Os sensores do Fit vão direto para o ESP32 do motor, depois do divisor e da proteção. O pino do ESP trabalha em 3,3 V. Sinal de 5 V ou pulso de 12 V não encosta no GPIO cru.
+&emsp;Os sensores do Fit vão para a ESP32-S3 DevKitC-1 N8R2, depois do condicionamento. O pino trabalha em 3,3 V, e o analógico não passa de cerca de 2,8 V. Sinal de 5 V ou pulso de 12 V não encosta no GPIO cru.
 
 <div align="center">
 
@@ -145,11 +165,59 @@ Fonte: elaborado pelos autores, alinhado ao contexto de decisões da equipe e à
 
 </div>
 
+## Ligações fio a fio
+
+&emsp;A coluna GPIO é o mapa da S3 N8R2, de 1º de dezembro de 2026. A coluna do pino Honda veio da tabela de conectores A, B e E do manual do L15A1 IN e do L15A6, e do diagrama de circuito da mesma seção. Ainda não foi medida neste Fit. O retorno do CLT não tem terminal numerado nessa extração: a tabela só nomeia o sinal em B8. O segundo fio do IAT aparece no diagrama junto de um GRN/BLK, a mesma cor do SG2 (A10), e fica marcado como confirmação.
+
+<div align="center">
+
+<small><strong>Quadro 4 - Ligações da calculadora S3 N8R2 até o Fit</strong></small>
+
+| De | Para | Pino Honda | GPIO S3 N8R2 | Tipo | Status |
+| --- | --- | --- | --- | --- | --- |
+| CKP sinal | Condicionamento e GPIO | A7 | 7 | sinal | mapa S3 N8R2; pino a confirmar no carro |
+| CMP sinal | Condicionamento e GPIO | A26 | 8 | sinal | mapa S3 N8R2; pino a confirmar no carro |
+| MAP sinal | Divisor, teto ~2,8 V | A19 | 1 | sinal | mapa S3 N8R2; pino a confirmar no carro |
+| TPS sinal | Divisor, teto ~2,8 V | A15 | 2 | sinal | mapa S3 N8R2; pino a confirmar no carro |
+| CLT sinal | Pull-up 3,3 V, teto ~2,8 V | B8 | 4 | sinal | mapa S3 N8R2; pino a confirmar no carro |
+| IAT sinal | Pull-up 3,3 V, teto ~2,8 V | B17 | 5 | sinal | mapa S3 N8R2; pino a confirmar no carro |
+| Wideband 0–5 V | Divisor, teto ~2,8 V | não passa no plugue | 6 | sinal | mapa S3 N8R2 |
+| GPIO 9 | MOSFET e bico 1 | B5 INJ1 | 9 | pulso | mapa S3 N8R2; pino a confirmar no carro |
+| GPIO 10 | MOSFET e bico 2 | B4 INJ2 | 10 | pulso | mapa S3 N8R2; pino a confirmar no carro |
+| GPIO 11 | MOSFET e bico 3 | B3 INJ3 | 11 | pulso | mapa S3 N8R2; pino a confirmar no carro |
+| GPIO 12 | MOSFET e bico 4 | B2 INJ4 | 12 | pulso | mapa S3 N8R2; pino a confirmar no carro |
+| GPIO 13 | 74HCT244 e bobina 1 | A30 | 13 | pulso | mapa S3 N8R2; pino a confirmar no carro |
+| GPIO 14 | 74HCT244 e bobina 2 | A29 | 14 | pulso | mapa S3 N8R2; pino a confirmar no carro |
+| GPIO 21 | 74HCT244 e bobina 3 | A28 | 21 | pulso | mapa S3 N8R2; pino a confirmar no carro |
+| GPIO 47 | 74HCT244 e bobina 4 | A27 | 47 | pulso | mapa S3 N8R2; pino a confirmar no carro |
+| GPIO 15 | MOSFET e IACV | A12 | 15 | pulso | mapa S3 N8R2; pino a confirmar no carro |
+| GPIO 40 | Relé da ventoinha do carro | B6 | 40 | pulso | mapa S3 N8R2; pino a confirmar no carro |
+| GPIO 17 | Relé da bomba do carro | E10 | 17 | pulso | mapa S3 N8R2; pino a confirmar no carro |
+| GPIO 18 | Relé high-side do VTEC | B15 | 18 | pulso | mapa S3 N8R2; pino a confirmar no carro |
+| GPIO 16 | Conta-giros e EPS | E26 | 16 | pulso | mapa S3 N8R2; pino a confirmar no carro |
+| IG1 | Caixa e base do transistor do E7 | E9 | sem GPIO | 12 V | a confirmar no carro |
+| Transistor do E7 | Relé principal 1 | E7 | sem GPIO | terra | a confirmar no carro |
+| Regulador 5 V | Alimentação do MAP | A21 VCC1 | sem GPIO | 5 V | a confirmar no carro |
+| Regulador 5 V | Alimentação do TPS | A20 VCC2 | sem GPIO | 5 V | a confirmar no carro |
+| Massa SG | MAP | A11 SG1 | sem GPIO | terra | a confirmar no carro |
+| Massa SG | TPS | A10 SG2 | sem GPIO | terra | a confirmar no carro |
+| Retorno do CLT | Massa de sensor | não numerado na tabela | sem GPIO | terra | a confirmar no carro |
+| Retorno do IAT | SG2, cor GRN/BLK no diagrama | A10, a confirmar | sem GPIO | terra | a confirmar no carro |
+| Terra PG | PG1 e PG2 | A5 e A4 | sem GPIO | terra | a confirmar no carro |
+| Terra LG | LG1 e LG2 | A24 e A23 | sem GPIO | terra | a confirmar no carro |
+| GPIO 41 TX | RX da tela Waveshare | não passa no plugue | 41 | UART | mapa S3 N8R2; a confirmar na tela Waveshare |
+| GPIO 42 RX | TX da tela Waveshare | não passa no plugue | 42 | UART | mapa S3 N8R2; a confirmar na tela Waveshare |
+
+Fonte: mapa de GPIO da equipe (1º dez. 2026) e Honda Fit/Jazz, Fuel and Emissions System Description, L15A1 IN e L15A6, em [hondafitjazz.com](https://www.hondafitjazz.com/manual/a00/html/s0/saa5es0a20300000000caat13.html), mais o diagrama de circuito da mesma seção.
+
+</div>
+
 ## Referências
 
 - BOSCH MOTORSPORT. _Lambda Sensor LSU 4.9._ Abstatt: Bosch Engineering. Disponível em: [https://www.bosch-motorsport.com/products/sensors/lambda/lambda-sensor-lsu-4-9/](https://www.bosch-motorsport.com/products/sensors/lambda/lambda-sensor-lsu-4-9/). Acesso em: 1 dez. 2026. A sonda só opera com controlador próprio; a página da ECU lê a saída 0–5 V desse controlador.
 - ESPRESSIF. _ESP32 Series Datasheet._ Xangai: Espressif Systems, 2026. Disponível em: [https://www.espressif.com/sites/default/files/documentation/esp32_datasheet_en.pdf](https://www.espressif.com/sites/default/files/documentation/esp32_datasheet_en.pdf). Acesso em: 1 dez. 2026.
 - NXP. _74HC244; 74HCT244: Octal buffer/line driver; 3-state._ Eindhoven: NXP Semiconductors, 2021. Disponível em: [https://www.nxp.com/docs/en/data-sheet/74HC_HCT244.pdf](https://www.nxp.com/docs/en/data-sheet/74HC_HCT244.pdf). Acesso em: 1 dez. 2026.
+- HONDA. _Fuel and Emissions System Description — L15A1 engine (IN model) and L15A6 engine._ Conectores A (31P), B (24P) e E (31P), e o diagrama de circuito da mesma seção. Disponível em: [https://www.hondafitjazz.com/manual/a00/html/s0/saa5es0a20300000000caat13.html](https://www.hondafitjazz.com/manual/a00/html/s0/saa5es0a20300000000caat13.html). Acesso em: 1 dez. 2026.
 - TECHGEARS. Contexto das decisões, protocolo UART, núcleo de calibração e HMI na S3. Neste repositório: `docs/docs/contexto-decisoes.md`, `docs/docs/protocolo-uart.md`, `docs/docs/nucleo-calibracao.md` e `docs/docs/hmi-s3.md`.
 
 </div>

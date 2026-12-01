@@ -1,0 +1,425 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2800 2158" width="2800" height="2158" font-family="Segoe UI, Arial, sans-serif">
+<rect width="2800" height="2158" fill="#f7f5f2"/>
+
+  <text x="36" y="40" font-size="28" font-weight="700">Carro, prancha 3 — alimentação, terras e UART</text>
+  <text x="36" y="68" font-size="15" fill="#333">E7 não tem GPIO: o transistor liga no IG1. A wideband não passa no plugue. A tela só recebe UART e USB.</text>
+  <g font-size="14">
+    <rect x="36" y="84" width="18" height="12" fill="#1b7a3a"/><text x="60" y="95">sinal de sensor</text>
+    <rect x="210" y="84" width="18" height="12" fill="#c0392b"/><text x="234" y="95">12 V</text>
+    <rect x="300" y="84" width="18" height="12" fill="#d35400"/><text x="324" y="95">5 V</text>
+    <rect x="380" y="84" width="18" height="12" fill="#6c3483"/><text x="404" y="95">3,3 V</text>
+    <rect x="470" y="84" width="18" height="12" fill="#1c2833"/><text x="494" y="95">terra</text>
+    <rect x="560" y="84" width="18" height="12" fill="#1a5276"/><text x="584" y="95">pulso de saída</text>
+    <rect x="740" y="84" width="18" height="12" fill="#0e6655"/><text x="764" y="95">UART</text>
+    <rect x="860" y="82" width="16" height="16" fill="#e7f6ec" stroke="#1b7a3a"/>
+    <text x="882" y="95">já existe no carro</text>
+    <rect x="1080" y="82" width="16" height="16" fill="#eaf3fb" stroke="#1a5276"/>
+    <text x="1102" y="95">a TechGears faz</text>
+    <rect x="1280" y="82" width="16" height="16" fill="#fff8d6" stroke="#8a6d00" stroke-dasharray="4 3"/>
+    <text x="1302" y="95">a confirmar no carro</text>
+  </g>
+  <text x="36" y="122" font-size="13" fill="#6b4e00">Avisos: emenda com a bateria desconectada. Lâmpada antes de bico ou bobina. 12 V nunca no GPIO. Pull-down de 10 kΩ em todo gate e em toda entrada do 74HCT244.</text>
+  <text x="36" y="140" font-size="13" fill="#6b4e00">Analógicos com teto ~2,8 V. Não usar strapping 0, 3, 45, 46, USB 19 e 20, UART0 43 e 44, nem o LED 38 ou 48. Lata: conferir WROOM-1 N8R2. Se vier N16R8 ou N8R8, avisar.</text>
+  <text x="36" y="158" font-size="13" fill="#6b4e00">O desenho mostra os pinos novos da S3 N8R2. O firmware ainda está nos pinos antigos da ESP32 clássica. O Lucas atualiza isso num PR só de código, depois.</text>
+<text x="36" y="168" font-size="13" font-weight="700" fill="#555">Origem</text>
+<text x="700" y="168" font-size="13" font-weight="700" fill="#555">Pino ou peça no meio</text>
+<text x="1180" y="168" font-size="13" font-weight="700" fill="#555">Para onde segue</text>
+<text x="1860" y="168" font-size="13" font-weight="700" fill="#555">Destino</text>
+<rect x="36" y="196" width="620" height="68" rx="8" fill="#e7f6ec" stroke="#1b7a3a" />
+<text x="50" y="222" font-size="16" font-weight="700">Bateria 12 V</text>
+<text x="50" y="244" font-size="13">emenda só desconectada</text>
+<text x="466" y="224" font-size="12" fill="#555">já existe no carro</text>
+<rect x="700" y="196" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="224" font-size="16" font-weight="700">Fusível 5 A + TVS + diodo</text>
+<text x="714" y="246" font-size="13">nossa caixa, peça nossa</text>
+<rect x="1180" y="196" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="224" font-size="15" font-weight="700">Buck 12 V → 5 V</text>
+<text x="1194" y="246" font-size="13">não alimenta bico nem bobina</text>
+<rect x="1868" y="196" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="224" font-size="16" font-weight="700">DevKit S3 N8R2</text>
+<text x="1882" y="246" font-size="13">3,3 V nasce na própria placa</text>
+<path d="M 52 260 H 2660" fill="none" stroke="#c0392b" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="260" r="6" fill="#c0392b"/>
+<circle cx="2660" cy="260" r="6" fill="#c0392b"/>
+<text x="1000" y="220" font-size="14" font-weight="700" fill="#c0392b">bateria</text>
+<text x="2420" y="220" font-size="14" font-weight="700" fill="#c0392b">5 V / 3,3 V</text>
+<rect x="36" y="282" width="620" height="68" rx="8" fill="#e7f6ec" stroke="#1b7a3a" />
+<text x="50" y="308" font-size="16" font-weight="700">IG1 pós-chave</text>
+<text x="50" y="330" font-size="13">fio BLK/YEL no manual</text>
+<text x="466" y="310" font-size="12" fill="#555">já existe no carro</text>
+<rect x="700" y="282" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="310" font-size="16" font-weight="700">Plugue E, pino E9</text>
+<text x="714" y="332" font-size="13">alimenta a caixa e a base do E7</text>
+<rect x="1180" y="282" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="310" font-size="15" font-weight="700">Base do transistor do E7</text>
+<text x="1194" y="332" font-size="13">hardware, sem GPIO</text>
+<rect x="1868" y="282" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="310" font-size="16" font-weight="700">Transistor liga direto no IG1</text>
+<text x="1882" y="332" font-size="13">não passa pelo ESP</text>
+<path d="M 52 346 H 2660" fill="none" stroke="#c0392b" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="346" r="6" fill="#c0392b"/>
+<circle cx="2660" cy="346" r="6" fill="#c0392b"/>
+<text x="1000" y="306" font-size="14" font-weight="700" fill="#c0392b">E9</text>
+<text x="2420" y="306" font-size="14" font-weight="700" fill="#c0392b">sem GPIO</text>
+<rect x="36" y="368" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276" />
+<text x="50" y="394" font-size="16" font-weight="700">Transistor do E7</text>
+<text x="50" y="416" font-size="13">coletor/dreno aterra o relé</text>
+<text x="466" y="396" font-size="12" fill="#555">a TechGears faz</text>
+<rect x="700" y="368" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="396" font-size="16" font-weight="700">Plugue E, pino E7 MRLY</text>
+<text x="714" y="418" font-size="13">fio RED/YEL no manual</text>
+<rect x="1180" y="368" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="396" font-size="15" font-weight="700">Relé principal 1 do carro</text>
+<text x="1194" y="418" font-size="13">PGM-FI main relay 1</text>
+<rect x="1868" y="368" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="396" font-size="16" font-weight="700">Sem E7 não há IGP</text>
+<text x="1882" y="418" font-size="13">bicos, IACV, giro e bomba</text>
+<path d="M 52 432 H 2660" fill="none" stroke="#1c2833" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="432" r="6" fill="#1c2833"/>
+<circle cx="2660" cy="432" r="6" fill="#1c2833"/>
+<text x="1000" y="392" font-size="14" font-weight="700" fill="#1c2833">E7</text>
+<text x="2420" y="392" font-size="14" font-weight="700" fill="#1c2833">sem GPIO</text>
+<rect x="36" y="454" width="620" height="68" rx="8" fill="#e7f6ec" stroke="#1b7a3a" />
+<text x="50" y="480" font-size="16" font-weight="700">IGP 12 V, depois do relé 1</text>
+<text x="50" y="502" font-size="13">fio YEL/BLK</text>
+<text x="466" y="482" font-size="12" fill="#555">já existe no carro</text>
+<rect x="700" y="454" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="482" font-size="16" font-weight="700">Sensor CKP, pino 1</text>
+<text x="714" y="504" font-size="13">a caixa não gera esse 12 V</text>
+<rect x="1180" y="454" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="482" font-size="15" font-weight="700">Já está no chicote</text>
+<text x="1194" y="504" font-size="13">quando o E7 liga o relé 1</text>
+<rect x="1868" y="454" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="482" font-size="16" font-weight="700">Alimentação do Hall</text>
+<text x="1882" y="504" font-size="13">12 V nunca no GPIO 7</text>
+<path d="M 52 518 H 2660" fill="none" stroke="#c0392b" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="518" r="6" fill="#c0392b"/>
+<circle cx="2660" cy="518" r="6" fill="#c0392b"/>
+<text x="1000" y="478" font-size="14" font-weight="700" fill="#c0392b">sensor pino 1</text>
+<text x="2420" y="478" font-size="14" font-weight="700" fill="#c0392b">não é GPIO</text>
+<rect x="36" y="540" width="620" height="68" rx="8" fill="#e7f6ec" stroke="#1b7a3a" />
+<text x="50" y="566" font-size="16" font-weight="700">IGP 12 V, depois do relé 1</text>
+<text x="50" y="588" font-size="13">fio YEL/BLK</text>
+<text x="466" y="568" font-size="12" fill="#555">já existe no carro</text>
+<rect x="700" y="540" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="568" font-size="16" font-weight="700">Sensor CMP, pino 3</text>
+<text x="714" y="590" font-size="13">a caixa não gera esse 12 V</text>
+<rect x="1180" y="540" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="568" font-size="15" font-weight="700">Já está no chicote</text>
+<text x="1194" y="590" font-size="13">quando o E7 liga o relé 1</text>
+<rect x="1868" y="540" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="568" font-size="16" font-weight="700">Alimentação do Hall</text>
+<text x="1882" y="590" font-size="13">12 V nunca no GPIO 8</text>
+<path d="M 52 604 H 2660" fill="none" stroke="#c0392b" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="604" r="6" fill="#c0392b"/>
+<circle cx="2660" cy="604" r="6" fill="#c0392b"/>
+<text x="1000" y="564" font-size="14" font-weight="700" fill="#c0392b">sensor pino 3</text>
+<text x="2420" y="564" font-size="14" font-weight="700" fill="#c0392b">não é GPIO</text>
+<rect x="36" y="626" width="620" height="68" rx="8" fill="#fff8d6" stroke="#8a6d00" stroke-dasharray="6 4"/>
+<text x="50" y="652" font-size="16" font-weight="700">G101</text>
+<text x="50" y="674" font-size="13">fio BRN/BLK no diagrama L15A6</text>
+<text x="466" y="654" font-size="12" fill="#555">a confirmar no carro</text>
+<rect x="700" y="626" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="654" font-size="16" font-weight="700">Sensor CKP, pino 3</text>
+<text x="714" y="676" font-size="13">massa do Hall</text>
+<rect x="1180" y="626" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="654" font-size="15" font-weight="700">Já está no chicote</text>
+<text x="1194" y="676" font-size="13">não passa pela S3</text>
+<rect x="1868" y="626" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="654" font-size="16" font-weight="700">Massa do CKP</text>
+<text x="1882" y="676" font-size="13">do manual, a confirmar no carro</text>
+<path d="M 52 690 H 2660" fill="none" stroke="#1c2833" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="690" r="6" fill="#1c2833"/>
+<circle cx="2660" cy="690" r="6" fill="#1c2833"/>
+<text x="1000" y="650" font-size="14" font-weight="700" fill="#1c2833">CKP pino 3</text>
+<text x="2420" y="650" font-size="14" font-weight="700" fill="#1c2833">G101</text>
+<rect x="36" y="712" width="620" height="68" rx="8" fill="#fff8d6" stroke="#8a6d00" stroke-dasharray="6 4"/>
+<text x="50" y="738" font-size="16" font-weight="700">G101</text>
+<text x="50" y="760" font-size="13">BRN/BLK no L15A6; BRN/YEL no DTC genérico</text>
+<text x="466" y="740" font-size="12" fill="#555">a confirmar no carro</text>
+<rect x="700" y="712" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="740" font-size="16" font-weight="700">Sensor CMP, pino 2</text>
+<text x="714" y="762" font-size="13">cor da massa a confirmar</text>
+<rect x="1180" y="712" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="740" font-size="15" font-weight="700">Já está no chicote</text>
+<text x="1194" y="762" font-size="13">não passa pela S3</text>
+<rect x="1868" y="712" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="740" font-size="16" font-weight="700">Massa do CMP</text>
+<text x="1882" y="762" font-size="13">selo de cor a confirmar</text>
+<path d="M 52 776 H 2660" fill="none" stroke="#1c2833" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="776" r="6" fill="#1c2833"/>
+<circle cx="2660" cy="776" r="6" fill="#1c2833"/>
+<text x="1000" y="736" font-size="14" font-weight="700" fill="#1c2833">CMP pino 2</text>
+<text x="2420" y="736" font-size="14" font-weight="700" fill="#1c2833">G101</text>
+<rect x="36" y="798" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276" />
+<text x="50" y="824" font-size="16" font-weight="700">Regulador 5 V nosso</text>
+<text x="50" y="846" font-size="13">o ESP não gera esses 5 V</text>
+<text x="466" y="826" font-size="12" fill="#555">a TechGears faz</text>
+<rect x="700" y="798" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="826" font-size="16" font-weight="700">Plugue A, pino A21</text>
+<text x="714" y="848" font-size="13">VCC1, fio YEL/RED</text>
+<rect x="1180" y="798" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="826" font-size="15" font-weight="700">MAP, alimentação</text>
+<text x="1194" y="848" font-size="13">diagrama agrupa A21 com o MAP</text>
+<rect x="1868" y="798" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="826" font-size="16" font-weight="700">5 V do sensor MAP</text>
+<text x="1882" y="848" font-size="13">do manual, a confirmar no carro</text>
+<path d="M 52 862 H 2660" fill="none" stroke="#d35400" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="862" r="6" fill="#d35400"/>
+<circle cx="2660" cy="862" r="6" fill="#d35400"/>
+<text x="1000" y="822" font-size="14" font-weight="700" fill="#d35400">A21</text>
+<text x="2420" y="822" font-size="14" font-weight="700" fill="#d35400">VCC1</text>
+<rect x="36" y="884" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276" />
+<text x="50" y="910" font-size="16" font-weight="700">Regulador 5 V nosso</text>
+<text x="50" y="932" font-size="13">o ESP não gera esses 5 V</text>
+<text x="466" y="912" font-size="12" fill="#555">a TechGears faz</text>
+<rect x="700" y="884" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="912" font-size="16" font-weight="700">Plugue A, pino A20</text>
+<text x="714" y="934" font-size="13">VCC2, fio YEL/BLU</text>
+<rect x="1180" y="884" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="912" font-size="15" font-weight="700">TPS, alimentação</text>
+<text x="1194" y="934" font-size="13">diagrama agrupa A20 com o TP</text>
+<rect x="1868" y="884" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="912" font-size="16" font-weight="700">5 V do sensor TPS</text>
+<text x="1882" y="934" font-size="13">do manual, a confirmar no carro</text>
+<path d="M 52 948 H 2660" fill="none" stroke="#d35400" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="948" r="6" fill="#d35400"/>
+<circle cx="2660" cy="948" r="6" fill="#d35400"/>
+<text x="1000" y="908" font-size="14" font-weight="700" fill="#d35400">A20</text>
+<text x="2420" y="908" font-size="14" font-weight="700" fill="#d35400">VCC2</text>
+<rect x="36" y="970" width="620" height="68" rx="8" fill="#fff8d6" stroke="#8a6d00" stroke-dasharray="6 4"/>
+<text x="50" y="996" font-size="16" font-weight="700">Massa SG1 da caixa</text>
+<text x="50" y="1018" font-size="13">separada de PG e LG</text>
+<text x="466" y="998" font-size="12" fill="#555">a confirmar no carro</text>
+<rect x="700" y="970" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="998" font-size="16" font-weight="700">Plugue A, pino A11</text>
+<text x="714" y="1020" font-size="13">SG1, fio GRN/WHT</text>
+<rect x="1180" y="970" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="998" font-size="15" font-weight="700">MAP, massa</text>
+<text x="1194" y="1020" font-size="13">diagrama: A19 + A11 + A21 no MAP</text>
+<rect x="1868" y="970" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="998" font-size="16" font-weight="700">Massa do MAP</text>
+<text x="1882" y="1020" font-size="13">do manual, a confirmar no carro</text>
+<path d="M 52 1034 H 2660" fill="none" stroke="#1c2833" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="1034" r="6" fill="#1c2833"/>
+<circle cx="2660" cy="1034" r="6" fill="#1c2833"/>
+<text x="1000" y="994" font-size="14" font-weight="700" fill="#1c2833">A11</text>
+<text x="2420" y="994" font-size="14" font-weight="700" fill="#1c2833">SG1</text>
+<rect x="36" y="1056" width="620" height="68" rx="8" fill="#fff8d6" stroke="#8a6d00" stroke-dasharray="6 4"/>
+<text x="50" y="1082" font-size="16" font-weight="700">Massa SG2 da caixa</text>
+<text x="50" y="1104" font-size="13">separada de PG e LG</text>
+<text x="466" y="1084" font-size="12" fill="#555">a confirmar no carro</text>
+<rect x="700" y="1056" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="1084" font-size="16" font-weight="700">Plugue A, pino A10</text>
+<text x="714" y="1106" font-size="13">SG2, fio GRN/BLK</text>
+<rect x="1180" y="1056" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="1084" font-size="15" font-weight="700">TPS, massa</text>
+<text x="1194" y="1106" font-size="13">TP é sensor de 3 fios</text>
+<rect x="1868" y="1056" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="1084" font-size="16" font-weight="700">Massa do TPS</text>
+<text x="1882" y="1106" font-size="13">do manual, a confirmar no carro</text>
+<path d="M 52 1120 H 2660" fill="none" stroke="#1c2833" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="1120" r="6" fill="#1c2833"/>
+<circle cx="2660" cy="1120" r="6" fill="#1c2833"/>
+<text x="1000" y="1080" font-size="14" font-weight="700" fill="#1c2833">A10</text>
+<text x="2420" y="1080" font-size="14" font-weight="700" fill="#1c2833">SG2</text>
+<rect x="36" y="1142" width="620" height="68" rx="8" fill="#fff8d6" stroke="#8a6d00" stroke-dasharray="6 4"/>
+<text x="50" y="1168" font-size="16" font-weight="700">Segundo fio do CLT</text>
+<text x="50" y="1190" font-size="13">termistor, não é o B8</text>
+<text x="466" y="1170" font-size="12" fill="#555">a confirmar no carro</text>
+<rect x="700" y="1142" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="1170" font-size="16" font-weight="700">Pino Honda não numerado</text>
+<text x="714" y="1192" font-size="13">a tabela não nomeia o retorno</text>
+<rect x="1180" y="1142" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="1170" font-size="15" font-weight="700">Diagrama caat23 só marca B8 no ECT</text>
+<text x="1194" y="1192" font-size="13">não inventar terminal</text>
+<rect x="1868" y="1142" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="1170" font-size="16" font-weight="700">Massa de sensor, a confirmar</text>
+<text x="1882" y="1192" font-size="13">conferir no chicote deste Fit</text>
+<path d="M 52 1206 H 2660" fill="none" stroke="#1c2833" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="1206" r="6" fill="#1c2833"/>
+<circle cx="2660" cy="1206" r="6" fill="#1c2833"/>
+<text x="1000" y="1166" font-size="14" font-weight="700" fill="#1c2833">sem número</text>
+<text x="2420" y="1166" font-size="14" font-weight="700" fill="#1c2833">retorno CLT</text>
+<rect x="36" y="1228" width="620" height="68" rx="8" fill="#fff8d6" stroke="#8a6d00" stroke-dasharray="6 4"/>
+<text x="50" y="1254" font-size="16" font-weight="700">Segundo fio do IAT</text>
+<text x="50" y="1276" font-size="13">GRN/BLK no agrupamento do diagrama</text>
+<text x="466" y="1256" font-size="12" fill="#555">a confirmar no carro</text>
+<rect x="700" y="1228" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="1256" font-size="16" font-weight="700">Plugue A, pino A10 SG2</text>
+<text x="714" y="1278" font-size="13">mesma cor do SG2, a confirmar</text>
+<rect x="1180" y="1228" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="1256" font-size="15" font-weight="700">Pode ser a massa do IAT</text>
+<text x="1194" y="1278" font-size="13">não está escrito 'IAT ground' na tabela</text>
+<rect x="1868" y="1228" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="1256" font-size="16" font-weight="700">Massa do IAT</text>
+<text x="1882" y="1278" font-size="13">do manual, a confirmar no carro</text>
+<path d="M 52 1292 H 2660" fill="none" stroke="#1c2833" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="1292" r="6" fill="#1c2833"/>
+<circle cx="2660" cy="1292" r="6" fill="#1c2833"/>
+<text x="1000" y="1252" font-size="14" font-weight="700" fill="#1c2833">A10?</text>
+<text x="2420" y="1252" font-size="14" font-weight="700" fill="#1c2833">retorno IAT</text>
+<rect x="36" y="1314" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276" />
+<text x="50" y="1340" font-size="16" font-weight="700">Régua 12 V protegida da caixa</text>
+<text x="50" y="1362" font-size="13">não usar em bico, bobina ou IACV</text>
+<text x="466" y="1342" font-size="12" fill="#555">a TechGears faz</text>
+<rect x="700" y="1314" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="1342" font-size="16" font-weight="700">Fora do plugue Honda</text>
+<text x="714" y="1364" font-size="13">peça nossa</text>
+<rect x="1180" y="1314" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="1342" font-size="15" font-weight="700">Controlador wideband RT</text>
+<text x="1194" y="1364" font-size="13">alimentação do kit</text>
+<rect x="1868" y="1314" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="1342" font-size="16" font-weight="700">Kit LSU 4.9</text>
+<text x="1882" y="1364" font-size="13">não comprado ainda</text>
+<path d="M 52 1378 H 2660" fill="none" stroke="#c0392b" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="1378" r="6" fill="#c0392b"/>
+<circle cx="2660" cy="1378" r="6" fill="#c0392b"/>
+<text x="1000" y="1338" font-size="14" font-weight="700" fill="#c0392b">régua nossa</text>
+<text x="2420" y="1338" font-size="14" font-weight="700" fill="#c0392b">wideband</text>
+<rect x="36" y="1400" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276" />
+<text x="50" y="1426" font-size="16" font-weight="700">Terra da caixa</text>
+<text x="50" y="1448" font-size="13">referência do controlador</text>
+<text x="466" y="1428" font-size="12" fill="#555">a TechGears faz</text>
+<rect x="700" y="1400" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="1428" font-size="16" font-weight="700">Fora do plugue Honda</text>
+<text x="714" y="1450" font-size="13">peça nossa</text>
+<rect x="1180" y="1400" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="1428" font-size="15" font-weight="700">Massa do controlador wideband</text>
+<text x="1194" y="1450" font-size="13">junto da régua protegida</text>
+<rect x="1868" y="1400" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="1428" font-size="16" font-weight="700">Kit RT</text>
+<text x="1882" y="1450" font-size="13">não vai à tela</text>
+<path d="M 52 1464 H 2660" fill="none" stroke="#1c2833" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="1464" r="6" fill="#1c2833"/>
+<circle cx="2660" cy="1464" r="6" fill="#1c2833"/>
+<text x="1000" y="1424" font-size="14" font-weight="700" fill="#1c2833">terra caixa</text>
+<text x="2420" y="1424" font-size="14" font-weight="700" fill="#1c2833">wideband</text>
+<rect x="36" y="1486" width="620" height="68" rx="8" fill="#fff8d6" stroke="#8a6d00" stroke-dasharray="6 4"/>
+<text x="50" y="1512" font-size="16" font-weight="700">Terra PG da caixa</text>
+<text x="50" y="1534" font-size="13">potência, separada de SG</text>
+<text x="466" y="1514" font-size="12" fill="#555">a confirmar no carro</text>
+<rect x="700" y="1486" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="1514" font-size="16" font-weight="700">Plugue A, A5 PG1 e A4 PG2</text>
+<text x="714" y="1536" font-size="13">fio BLK nos dois</text>
+<rect x="1180" y="1486" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="1514" font-size="15" font-weight="700">Massa de potência Honda</text>
+<text x="1194" y="1536" font-size="13">tabela do conector A</text>
+<rect x="1868" y="1486" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="1514" font-size="16" font-weight="700">PG1 e PG2</text>
+<text x="1882" y="1536" font-size="13">do manual, a confirmar no carro</text>
+<path d="M 52 1550 H 2660" fill="none" stroke="#1c2833" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="1550" r="6" fill="#1c2833"/>
+<circle cx="2660" cy="1550" r="6" fill="#1c2833"/>
+<text x="1000" y="1510" font-size="14" font-weight="700" fill="#1c2833">A5 / A4</text>
+<text x="2420" y="1510" font-size="14" font-weight="700" fill="#1c2833">PG</text>
+<rect x="36" y="1572" width="620" height="68" rx="8" fill="#fff8d6" stroke="#8a6d00" stroke-dasharray="6 4"/>
+<text x="50" y="1598" font-size="16" font-weight="700">Terra LG da caixa</text>
+<text x="50" y="1620" font-size="13">lógica, separada de SG e PG</text>
+<text x="466" y="1600" font-size="12" fill="#555">a confirmar no carro</text>
+<rect x="700" y="1572" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="1600" font-size="16" font-weight="700">Plugue A, A24 LG1 e A23 LG2</text>
+<text x="714" y="1622" font-size="13">fio BRN/YEL nos dois</text>
+<rect x="1180" y="1572" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="1600" font-size="15" font-weight="700">Massa de lógica Honda</text>
+<text x="1194" y="1622" font-size="13">tabela do conector A</text>
+<rect x="1868" y="1572" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="1600" font-size="16" font-weight="700">LG1 e LG2</text>
+<text x="1882" y="1622" font-size="13">do manual, a confirmar no carro</text>
+<path d="M 52 1636 H 2660" fill="none" stroke="#1c2833" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="1636" r="6" fill="#1c2833"/>
+<circle cx="2660" cy="1636" r="6" fill="#1c2833"/>
+<text x="1000" y="1596" font-size="14" font-weight="700" fill="#1c2833">A24 / A23</text>
+<text x="2420" y="1596" font-size="14" font-weight="700" fill="#1c2833">LG</text>
+<rect x="36" y="1658" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276" />
+<text x="50" y="1684" font-size="16" font-weight="700">GPIO 41 TX, UART1</text>
+<text x="50" y="1706" font-size="13">3,3 V, calculadora</text>
+<text x="466" y="1686" font-size="12" fill="#555">a TechGears faz</text>
+<rect x="700" y="1658" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="1686" font-size="16" font-weight="700">Três fios só: TX RX GND</text>
+<text x="714" y="1708" font-size="13">nenhum 12 V nesta linha</text>
+<rect x="1180" y="1658" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="1686" font-size="15" font-weight="700">RX da tela Waveshare</text>
+<text x="1194" y="1708" font-size="13">board.h Sunton diz GPIO 18</text>
+<rect x="1868" y="1658" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="1686" font-size="16" font-weight="700">A confirmar na Waveshare</text>
+<text x="1882" y="1708" font-size="13">não é o pino do carro</text>
+<path d="M 52 1722 H 2660" fill="none" stroke="#0e6655" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="1722" r="6" fill="#0e6655"/>
+<circle cx="2660" cy="1722" r="6" fill="#0e6655"/>
+<text x="1000" y="1682" font-size="14" font-weight="700" fill="#0e6655">GPIO 41</text>
+<text x="2420" y="1682" font-size="14" font-weight="700" fill="#0e6655">tela RX</text>
+<rect x="36" y="1744" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276" />
+<text x="50" y="1770" font-size="16" font-weight="700">GPIO 42 RX, UART1</text>
+<text x="50" y="1792" font-size="13">3,3 V, calculadora</text>
+<text x="466" y="1772" font-size="12" fill="#555">a TechGears faz</text>
+<rect x="700" y="1744" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="1772" font-size="16" font-weight="700">Três fios só</text>
+<text x="714" y="1794" font-size="13">20 mensagens/s</text>
+<rect x="1180" y="1744" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="1772" font-size="15" font-weight="700">TX da tela Waveshare</text>
+<text x="1194" y="1794" font-size="13">board.h Sunton diz GPIO 17</text>
+<rect x="1868" y="1744" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="1772" font-size="16" font-weight="700">A confirmar na Waveshare</text>
+<text x="1882" y="1794" font-size="13">LCD e touch não saem no chicote</text>
+<path d="M 52 1808 H 2660" fill="none" stroke="#0e6655" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="1808" r="6" fill="#0e6655"/>
+<circle cx="2660" cy="1808" r="6" fill="#0e6655"/>
+<text x="1000" y="1768" font-size="14" font-weight="700" fill="#0e6655">GPIO 42</text>
+<text x="2420" y="1768" font-size="14" font-weight="700" fill="#0e6655">tela TX</text>
+<rect x="36" y="1830" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276" />
+<text x="50" y="1856" font-size="16" font-weight="700">GND da calculadora</text>
+<text x="50" y="1878" font-size="13">terceiro fio da UART</text>
+<text x="466" y="1858" font-size="12" fill="#555">a TechGears faz</text>
+<rect x="700" y="1830" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="1858" font-size="16" font-weight="700">Sem sensor, bico ou bobina</text>
+<text x="714" y="1880" font-size="13">sem 12 V na tela</text>
+<rect x="1180" y="1830" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="1858" font-size="15" font-weight="700">GND da tela Waveshare</text>
+<text x="1194" y="1880" font-size="13">ESP32-S3-Touch-LCD-4.3</text>
+<rect x="1868" y="1830" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="1858" font-size="16" font-weight="700">IHM, escolhida, não comprada</text>
+<text x="1882" y="1880" font-size="13">Celso confirma o LVGL</text>
+<path d="M 52 1894 H 2660" fill="none" stroke="#1c2833" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="1894" r="6" fill="#1c2833"/>
+<circle cx="2660" cy="1894" r="6" fill="#1c2833"/>
+<text x="1000" y="1854" font-size="14" font-weight="700" fill="#1c2833">GND</text>
+<text x="2420" y="1854" font-size="14" font-weight="700" fill="#1c2833">GND tela</text>
+<rect x="36" y="1916" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276" />
+<text x="50" y="1942" font-size="16" font-weight="700">USB do notebook</text>
+<text x="50" y="1964" font-size="13">só grava e vê dados</text>
+<text x="466" y="1944" font-size="12" fill="#555">a TechGears faz</text>
+<rect x="700" y="1916" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="1944" font-size="16" font-weight="700">Não é calibrador</text>
+<text x="714" y="1966" font-size="13">sem Wi-Fi e sem página web</text>
+<rect x="1180" y="1916" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="1944" font-size="15" font-weight="700">USB do DevKit S3 N8R2</text>
+<text x="1194" y="1966" font-size="13">calculadora do motor</text>
+<rect x="1868" y="1916" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="1944" font-size="16" font-weight="700">Não simula o carro</text>
+<text x="1882" y="1966" font-size="13">12 V vêm da bateria, não do USB</text>
+<path d="M 52 1980 H 2660" fill="none" stroke="#d35400" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="1980" r="6" fill="#d35400"/>
+<circle cx="2660" cy="1980" r="6" fill="#d35400"/>
+<text x="1000" y="1940" font-size="14" font-weight="700" fill="#d35400">USB</text>
+<text x="2420" y="1940" font-size="14" font-weight="700" fill="#d35400">DevKit</text>
+<rect x="36" y="2002" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276" />
+<text x="50" y="2028" font-size="16" font-weight="700">USB do notebook</text>
+<text x="50" y="2050" font-size="13">só grava e vê dados</text>
+<text x="466" y="2030" font-size="12" fill="#555">a TechGears faz</text>
+<rect x="700" y="2002" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="2030" font-size="16" font-weight="700">Não é calibrador</text>
+<text x="714" y="2052" font-size="13">porta OBD não comanda</text>
+<rect x="1180" y="2002" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="2030" font-size="15" font-weight="700">USB da tela Waveshare</text>
+<text x="1194" y="2052" font-size="13">IHM</text>
+<rect x="1868" y="2002" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="2030" font-size="16" font-weight="700">Nenhum fio de sensor aqui</text>
+<text x="1882" y="2052" font-size="13">nenhum fio de bico ou bobina</text>
+<path d="M 52 2066 H 2660" fill="none" stroke="#d35400" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="2066" r="6" fill="#d35400"/>
+<circle cx="2660" cy="2066" r="6" fill="#d35400"/>
+<text x="1000" y="2026" font-size="14" font-weight="700" fill="#d35400">USB</text>
+<text x="2420" y="2026" font-size="14" font-weight="700" fill="#d35400">tela</text>
+</svg>

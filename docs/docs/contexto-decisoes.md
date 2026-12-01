@@ -30,7 +30,7 @@ Divisão de 11 de novembro de 2026. Muda se a equipe combinar de novo.
 
 Estas são decisões de trabalho, não verdades eternas.
 
-**Duas placas.** Um ESP32 sem tela é o computador do motor: lê sensores e, na hora, manda injeção, ignição e relé. Um ESP32-S3 com tela de cerca de 4,3 polegadas, touch capacitivo, é só a interface. Os dois se falam por UART. Fio de sensor, bico ou bobina não vai para o S3. Nextion não entra. STM32 no motor só entra se o teste de capacidade do ESP reprovar.
+**Duas placas.** Desde 1º de dezembro de 2026 a calculadora é a ESP32-S3 DevKitC-1 N8R2 (clone Smartkits): uma no motor e uma reserva, que na mesa simula a roda. Ela substitui a ESP32 DevKitC V4. A interface continua sendo outra placa, a Waveshare ESP32-S3-Touch-LCD-4.3, não essa DevKit. Os dois lados se falam por UART. Fio de sensor, bico ou bobina não vai para a tela. Nextion não entra. STM32 no motor só entra se o teste de capacidade do ESP reprovar.
 
 **Firmware nosso.** O programa é da TechGears. Speeduino e FuelTech são referência de elétrica e de produto (tela na ECU, mapa em tabela, relé de bomba). Não copiamos o firmware deles. O cérebro é o nosso ESP. Não compramos placa Speeduino para fazer o papel de cérebro nem de caixa de potência.
 

@@ -1,0 +1,265 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2800 1384" width="2800" height="1384" font-family="Segoe UI, Arial, sans-serif">
+<rect width="2800" height="1384" fill="#f7f5f2"/>
+
+  <text x="36" y="40" font-size="28" font-weight="700">Carro, prancha 2 — saídas, fio a fio</text>
+  <text x="36" y="68" font-size="15" fill="#333">A linha sai do GPIO, atravessa o driver com pull-down de 10 kΩ, o pino Honda e chega na peça.</text>
+  <g font-size="14">
+    <rect x="36" y="84" width="18" height="12" fill="#1b7a3a"/><text x="60" y="95">sinal de sensor</text>
+    <rect x="210" y="84" width="18" height="12" fill="#c0392b"/><text x="234" y="95">12 V</text>
+    <rect x="300" y="84" width="18" height="12" fill="#d35400"/><text x="324" y="95">5 V</text>
+    <rect x="380" y="84" width="18" height="12" fill="#6c3483"/><text x="404" y="95">3,3 V</text>
+    <rect x="470" y="84" width="18" height="12" fill="#1c2833"/><text x="494" y="95">terra</text>
+    <rect x="560" y="84" width="18" height="12" fill="#1a5276"/><text x="584" y="95">pulso de saída</text>
+    <rect x="740" y="84" width="18" height="12" fill="#0e6655"/><text x="764" y="95">UART</text>
+    <rect x="860" y="82" width="16" height="16" fill="#e7f6ec" stroke="#1b7a3a"/>
+    <text x="882" y="95">já existe no carro</text>
+    <rect x="1080" y="82" width="16" height="16" fill="#eaf3fb" stroke="#1a5276"/>
+    <text x="1102" y="95">a TechGears faz</text>
+    <rect x="1280" y="82" width="16" height="16" fill="#fff8d6" stroke="#8a6d00" stroke-dasharray="4 3"/>
+    <text x="1302" y="95">a confirmar no carro</text>
+  </g>
+  <text x="36" y="122" font-size="13" fill="#6b4e00">Avisos: emenda com a bateria desconectada. Lâmpada antes de bico ou bobina. 12 V nunca no GPIO. Pull-down de 10 kΩ em todo gate e em toda entrada do 74HCT244.</text>
+  <text x="36" y="140" font-size="13" fill="#6b4e00">Analógicos com teto ~2,8 V. Não usar strapping 0, 3, 45, 46, USB 19 e 20, UART0 43 e 44, nem o LED 38 ou 48. Lata: conferir WROOM-1 N8R2. Se vier N16R8 ou N8R8, avisar.</text>
+  <text x="36" y="158" font-size="13" fill="#6b4e00">O desenho mostra os pinos novos da S3 N8R2. O firmware ainda está nos pinos antigos da ESP32 clássica. O Lucas atualiza isso num PR só de código, depois.</text>
+<text x="36" y="168" font-size="13" font-weight="700" fill="#555">ESP32-S3 DevKitC-1 N8R2</text>
+<text x="700" y="168" font-size="13" font-weight="700" fill="#555">Driver na nossa caixa</text>
+<text x="1180" y="168" font-size="13" font-weight="700" fill="#555">Plugue Honda no caminho</text>
+<text x="1860" y="168" font-size="13" font-weight="700" fill="#555">Peça no motor ou relé do carro</text>
+<rect x="2100" y="78" width="640" height="28" rx="4" fill="#d5d8dc" stroke="#2c3e50"/>
+<text x="2112" y="98" font-size="16" font-weight="700">Placa calculadora: ESP32-S3 DevKitC-1 N8R2. Lata a conferir: WROOM-1 N8R2.</text>
+<rect x="36" y="196" width="620" height="68" rx="8" fill="#fff8d6" stroke="#8a6d00" stroke-dasharray="6 4"/>
+<text x="50" y="222" font-size="16" font-weight="700">GPIO 9, saída crítica</text>
+<text x="50" y="244" font-size="13">pull-down 10 kΩ no gate</text>
+<text x="466" y="224" font-size="12" fill="#555">a confirmar no carro</text>
+<rect x="700" y="196" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="224" font-size="16" font-weight="700">MOSFET low-side IRLZ44N</text>
+<text x="714" y="246" font-size="13">12 V do bico vem do relé 1</text>
+<rect x="1180" y="196" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="224" font-size="15" font-weight="700">Plugue B, pino B5</text>
+<text x="1194" y="246" font-size="13">INJ1, fio BRN no manual</text>
+<rect x="1868" y="196" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="224" font-size="16" font-weight="700">Bico 1</text>
+<text x="1882" y="246" font-size="13">alta impedância, ohms a medir</text>
+<path d="M 52 260 H 2660" fill="none" stroke="#1a5276" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="260" r="6" fill="#1a5276"/>
+<circle cx="2660" cy="260" r="6" fill="#1a5276"/>
+<text x="1000" y="220" font-size="14" font-weight="700" fill="#1a5276">GPIO 9</text>
+<text x="2420" y="220" font-size="14" font-weight="700" fill="#1a5276">B5</text>
+<rect x="36" y="282" width="620" height="68" rx="8" fill="#fff8d6" stroke="#8a6d00" stroke-dasharray="6 4"/>
+<text x="50" y="308" font-size="16" font-weight="700">GPIO 10, saída crítica</text>
+<text x="50" y="330" font-size="13">pull-down 10 kΩ no gate</text>
+<text x="466" y="310" font-size="12" fill="#555">a confirmar no carro</text>
+<rect x="700" y="282" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="310" font-size="16" font-weight="700">MOSFET low-side</text>
+<text x="714" y="332" font-size="13">não é relé pulsando bico</text>
+<rect x="1180" y="282" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="310" font-size="15" font-weight="700">Plugue B, pino B4</text>
+<text x="1194" y="332" font-size="13">INJ2, fio RED no manual</text>
+<rect x="1868" y="282" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="310" font-size="16" font-weight="700">Bico 2</text>
+<text x="1882" y="332" font-size="13">ordem de ignição não muda o bico</text>
+<path d="M 52 346 H 2660" fill="none" stroke="#1a5276" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="346" r="6" fill="#1a5276"/>
+<circle cx="2660" cy="346" r="6" fill="#1a5276"/>
+<text x="1000" y="306" font-size="14" font-weight="700" fill="#1a5276">GPIO 10</text>
+<text x="2420" y="306" font-size="14" font-weight="700" fill="#1a5276">B4</text>
+<rect x="36" y="368" width="620" height="68" rx="8" fill="#fff8d6" stroke="#8a6d00" stroke-dasharray="6 4"/>
+<text x="50" y="394" font-size="16" font-weight="700">GPIO 11, saída crítica</text>
+<text x="50" y="416" font-size="13">pull-down 10 kΩ no gate</text>
+<text x="466" y="396" font-size="12" fill="#555">a confirmar no carro</text>
+<rect x="700" y="368" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="396" font-size="16" font-weight="700">MOSFET low-side</text>
+<text x="714" y="418" font-size="13">lista: IRLZ44N</text>
+<rect x="1180" y="368" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="396" font-size="15" font-weight="700">Plugue B, pino B3</text>
+<text x="1194" y="418" font-size="13">INJ3, fio BLU no manual</text>
+<rect x="1868" y="368" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="396" font-size="16" font-weight="700">Bico 3</text>
+<text x="1882" y="418" font-size="13">do manual, a confirmar no carro</text>
+<path d="M 52 432 H 2660" fill="none" stroke="#1a5276" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="432" r="6" fill="#1a5276"/>
+<circle cx="2660" cy="432" r="6" fill="#1a5276"/>
+<text x="1000" y="392" font-size="14" font-weight="700" fill="#1a5276">GPIO 11</text>
+<text x="2420" y="392" font-size="14" font-weight="700" fill="#1a5276">B3</text>
+<rect x="36" y="454" width="620" height="68" rx="8" fill="#fff8d6" stroke="#8a6d00" stroke-dasharray="6 4"/>
+<text x="50" y="480" font-size="16" font-weight="700">GPIO 12, saída crítica</text>
+<text x="50" y="502" font-size="13">pull-down 10 kΩ no gate</text>
+<text x="466" y="482" font-size="12" fill="#555">a confirmar no carro</text>
+<rect x="700" y="454" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="482" font-size="16" font-weight="700">MOSFET low-side</text>
+<text x="714" y="504" font-size="13">sem pull-down o boot pode disparar</text>
+<rect x="1180" y="454" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="482" font-size="15" font-weight="700">Plugue B, pino B2</text>
+<text x="1194" y="504" font-size="13">INJ4, fio YEL no manual</text>
+<rect x="1868" y="454" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="482" font-size="16" font-weight="700">Bico 4</text>
+<text x="1882" y="504" font-size="13">do manual, a confirmar no carro</text>
+<path d="M 52 518 H 2660" fill="none" stroke="#1a5276" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="518" r="6" fill="#1a5276"/>
+<circle cx="2660" cy="518" r="6" fill="#1a5276"/>
+<text x="1000" y="478" font-size="14" font-weight="700" fill="#1a5276">GPIO 12</text>
+<text x="2420" y="478" font-size="14" font-weight="700" fill="#1a5276">B2</text>
+<rect x="36" y="540" width="620" height="68" rx="8" fill="#fff8d6" stroke="#8a6d00" stroke-dasharray="6 4"/>
+<text x="50" y="566" font-size="16" font-weight="700">GPIO 13, saída crítica</text>
+<text x="50" y="588" font-size="13">pull-down 10 kΩ na entrada</text>
+<text x="466" y="568" font-size="12" fill="#555">a confirmar no carro</text>
+<rect x="700" y="540" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="568" font-size="16" font-weight="700">74HCT244 sobe para 5 V</text>
+<text x="714" y="590" font-size="13">sem IGBT</text>
+<rect x="1180" y="540" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="568" font-size="15" font-weight="700">Plugue A, pino A30</text>
+<text x="1194" y="590" font-size="13">IGPLS1, fio WHT</text>
+<rect x="1868" y="540" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="568" font-size="16" font-weight="700">Bobina 1, pino 1 do ignitor</text>
+<text x="1882" y="590" font-size="13">12 V: fusível 24. Massa: G101</text>
+<path d="M 52 604 H 2660" fill="none" stroke="#1a5276" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="604" r="6" fill="#1a5276"/>
+<circle cx="2660" cy="604" r="6" fill="#1a5276"/>
+<text x="1000" y="564" font-size="14" font-weight="700" fill="#1a5276">GPIO 13</text>
+<text x="2420" y="564" font-size="14" font-weight="700" fill="#1a5276">A30</text>
+<rect x="36" y="626" width="620" height="68" rx="8" fill="#fff8d6" stroke="#8a6d00" stroke-dasharray="6 4"/>
+<text x="50" y="652" font-size="16" font-weight="700">GPIO 14, saída crítica</text>
+<text x="50" y="674" font-size="13">pull-down 10 kΩ na entrada</text>
+<text x="466" y="654" font-size="12" fill="#555">a confirmar no carro</text>
+<rect x="700" y="626" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="654" font-size="16" font-weight="700">74HCT244 sobe para 5 V</text>
+<text x="714" y="676" font-size="13">ignitor na bobina, a contar fios</text>
+<rect x="1180" y="626" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="654" font-size="15" font-weight="700">Plugue A, pino A29</text>
+<text x="1194" y="676" font-size="13">IGPLS2, fio WHT/GRN</text>
+<rect x="1868" y="626" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="654" font-size="16" font-weight="700">Bobina 2</text>
+<text x="1882" y="676" font-size="13">ordem 1-3-4-2</text>
+<path d="M 52 690 H 2660" fill="none" stroke="#1a5276" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="690" r="6" fill="#1a5276"/>
+<circle cx="2660" cy="690" r="6" fill="#1a5276"/>
+<text x="1000" y="650" font-size="14" font-weight="700" fill="#1a5276">GPIO 14</text>
+<text x="2420" y="650" font-size="14" font-weight="700" fill="#1a5276">A29</text>
+<rect x="36" y="712" width="620" height="68" rx="8" fill="#fff8d6" stroke="#8a6d00" stroke-dasharray="6 4"/>
+<text x="50" y="738" font-size="16" font-weight="700">GPIO 21, saída crítica</text>
+<text x="50" y="760" font-size="13">pull-down 10 kΩ na entrada</text>
+<text x="466" y="740" font-size="12" fill="#555">a confirmar no carro</text>
+<rect x="700" y="712" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="740" font-size="16" font-weight="700">74HCT244 sobe para 5 V</text>
+<text x="714" y="762" font-size="13">não é o GPIO 35/36/37</text>
+<rect x="1180" y="712" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="740" font-size="15" font-weight="700">Plugue A, pino A28</text>
+<text x="1194" y="762" font-size="13">IGPLS3, fio WHT/BLK</text>
+<rect x="1868" y="712" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="740" font-size="16" font-weight="700">Bobina 3</text>
+<text x="1882" y="762" font-size="13">do manual, a confirmar no carro</text>
+<path d="M 52 776 H 2660" fill="none" stroke="#1a5276" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="776" r="6" fill="#1a5276"/>
+<circle cx="2660" cy="776" r="6" fill="#1a5276"/>
+<text x="1000" y="736" font-size="14" font-weight="700" fill="#1a5276">GPIO 21</text>
+<text x="2420" y="736" font-size="14" font-weight="700" fill="#1a5276">A28</text>
+<rect x="36" y="798" width="620" height="68" rx="8" fill="#fff8d6" stroke="#8a6d00" stroke-dasharray="6 4"/>
+<text x="50" y="824" font-size="16" font-weight="700">GPIO 47, saída crítica</text>
+<text x="50" y="846" font-size="13">pull-down 10 kΩ na entrada</text>
+<text x="466" y="826" font-size="12" fill="#555">a confirmar no carro</text>
+<rect x="700" y="798" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="826" font-size="16" font-weight="700">74HCT244 sobe para 5 V</text>
+<text x="714" y="848" font-size="13">não usar LED 38 nem 48</text>
+<rect x="1180" y="798" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="826" font-size="15" font-weight="700">Plugue A, pino A27</text>
+<text x="1194" y="848" font-size="13">IGPLS4, fio WHT/BLU</text>
+<rect x="1868" y="798" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="826" font-size="16" font-weight="700">Bobina 4</text>
+<text x="1882" y="848" font-size="13">do manual, a confirmar no carro</text>
+<path d="M 52 862 H 2660" fill="none" stroke="#1a5276" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="862" r="6" fill="#1a5276"/>
+<circle cx="2660" cy="862" r="6" fill="#1a5276"/>
+<text x="1000" y="822" font-size="14" font-weight="700" fill="#1a5276">GPIO 47</text>
+<text x="2420" y="822" font-size="14" font-weight="700" fill="#1a5276">A27</text>
+<rect x="36" y="884" width="620" height="68" rx="8" fill="#fff8d6" stroke="#8a6d00" stroke-dasharray="6 4"/>
+<text x="50" y="910" font-size="16" font-weight="700">GPIO 15, PWM</text>
+<text x="50" y="932" font-size="13">pull-down 10 kΩ no gate</text>
+<text x="466" y="912" font-size="12" fill="#555">a confirmar no carro</text>
+<rect x="700" y="884" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="912" font-size="16" font-weight="700">MOSFET low-side</text>
+<text x="714" y="934" font-size="13">12 V da IACV vem do relé 1</text>
+<rect x="1180" y="884" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="912" font-size="15" font-weight="700">Plugue A, pino A12</text>
+<text x="1194" y="934" font-size="13">IACV, frequência a medir</text>
+<rect x="1868" y="884" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="912" font-size="16" font-weight="700">IACV de 3 fios</text>
+<text x="1882" y="934" font-size="13">do manual, a confirmar no carro</text>
+<path d="M 52 948 H 2660" fill="none" stroke="#1a5276" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="948" r="6" fill="#1a5276"/>
+<circle cx="2660" cy="948" r="6" fill="#1a5276"/>
+<text x="1000" y="908" font-size="14" font-weight="700" fill="#1a5276">GPIO 15</text>
+<text x="2420" y="908" font-size="14" font-weight="700" fill="#1a5276">A12</text>
+<rect x="36" y="970" width="620" height="68" rx="8" fill="#e7f6ec" stroke="#1b7a3a" />
+<text x="50" y="996" font-size="16" font-weight="700">GPIO 40, saída lenta</text>
+<text x="50" y="1018" font-size="13">pull-down 10 kΩ no gate</text>
+<text x="466" y="998" font-size="12" fill="#555">já existe no carro</text>
+<rect x="700" y="970" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="998" font-size="16" font-weight="700">MOSFET aterra o comando</text>
+<text x="714" y="1020" font-size="13">relé da ventoinha já existe</text>
+<rect x="1180" y="970" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="998" font-size="15" font-weight="700">Plugue B, pino B6</text>
+<text x="1194" y="1020" font-size="13">FANC, fio GRN</text>
+<rect x="1868" y="970" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="998" font-size="16" font-weight="700">Relé da ventoinha do carro</text>
+<text x="1882" y="1020" font-size="13">obrigatória no primeiro teste</text>
+<path d="M 52 1034 H 2660" fill="none" stroke="#1a5276" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="1034" r="6" fill="#1a5276"/>
+<circle cx="2660" cy="1034" r="6" fill="#1a5276"/>
+<text x="1000" y="994" font-size="14" font-weight="700" fill="#1a5276">GPIO 40</text>
+<text x="2420" y="994" font-size="14" font-weight="700" fill="#1a5276">B6</text>
+<rect x="36" y="1056" width="620" height="68" rx="8" fill="#e7f6ec" stroke="#1b7a3a" />
+<text x="50" y="1082" font-size="16" font-weight="700">GPIO 17, saída lenta</text>
+<text x="50" y="1104" font-size="13">pull-down 10 kΩ no gate</text>
+<text x="466" y="1084" font-size="12" fill="#555">já existe no carro</text>
+<rect x="700" y="1056" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="1084" font-size="16" font-weight="700">Transistor/MOSFET</text>
+<text x="714" y="1106" font-size="13">não desenhar relé extra nosso</text>
+<rect x="1180" y="1056" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="1084" font-size="15" font-weight="700">Plugue E, pino E10</text>
+<text x="1194" y="1106" font-size="13">FPR, fio GRN/YEL</text>
+<rect x="1868" y="1056" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="1084" font-size="16" font-weight="700">Relé da bomba do carro</text>
+<text x="1882" y="1106" font-size="13">escorva 2 s, depois só girando</text>
+<path d="M 52 1120 H 2660" fill="none" stroke="#1a5276" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="1120" r="6" fill="#1a5276"/>
+<circle cx="2660" cy="1120" r="6" fill="#1a5276"/>
+<text x="1000" y="1080" font-size="14" font-weight="700" fill="#1a5276">GPIO 17</text>
+<text x="2420" y="1080" font-size="14" font-weight="700" fill="#1a5276">E10</text>
+<rect x="36" y="1142" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276" />
+<text x="50" y="1168" font-size="16" font-weight="700">GPIO 18, só o VTEC</text>
+<text x="50" y="1190" font-size="13">glitch alto de 60 µs no boot</text>
+<text x="466" y="1170" font-size="12" fill="#555">a TechGears faz</text>
+<rect x="700" y="1142" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="1170" font-size="16" font-weight="700">Relé high-side DNI 0110</text>
+<text x="714" y="1192" font-size="13">pull-down 10 kΩ no comando</text>
+<rect x="1180" y="1142" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="1170" font-size="15" font-weight="700">Plugue B, pino B15</text>
+<text x="1194" y="1192" font-size="13">VTS, fio GRN/YEL</text>
+<rect x="1868" y="1142" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="1170" font-size="16" font-weight="700">Solenoide VTEC, outro lado G101</text>
+<text x="1882" y="1192" font-size="13">pode começar desligado</text>
+<path d="M 52 1206 H 2660" fill="none" stroke="#1a5276" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="1206" r="6" fill="#1a5276"/>
+<circle cx="2660" cy="1206" r="6" fill="#1a5276"/>
+<text x="1000" y="1166" font-size="14" font-weight="700" fill="#1a5276">GPIO 18</text>
+<text x="2420" y="1166" font-size="14" font-weight="700" fill="#1a5276">B15</text>
+<rect x="36" y="1228" width="620" height="68" rx="8" fill="#fff8d6" stroke="#8a6d00" stroke-dasharray="6 4"/>
+<text x="50" y="1254" font-size="16" font-weight="700">GPIO 16, pulso</text>
+<text x="50" y="1276" font-size="13">pull-down 10 kΩ no gate</text>
+<text x="466" y="1256" font-size="12" fill="#555">a confirmar no carro</text>
+<rect x="700" y="1228" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="1256" font-size="16" font-weight="700">Transistor low-side</text>
+<text x="714" y="1278" font-size="13">não é o pino E25</text>
+<rect x="1180" y="1228" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="1256" font-size="15" font-weight="700">Plugue E, pino E26</text>
+<text x="1194" y="1278" font-size="13">NEP, fio BLU</text>
+<rect x="1868" y="1228" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="1256" font-size="16" font-weight="700">Conta-giros C9 e EPS</text>
+<text x="1882" y="1278" font-size="13">mesmo fio para os dois</text>
+<path d="M 52 1292 H 2660" fill="none" stroke="#1a5276" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="1292" r="6" fill="#1a5276"/>
+<circle cx="2660" cy="1292" r="6" fill="#1a5276"/>
+<text x="1000" y="1252" font-size="14" font-weight="700" fill="#1a5276">GPIO 16</text>
+<text x="2420" y="1252" font-size="14" font-weight="700" fill="#1a5276">E26</text>
+</svg>
