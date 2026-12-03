@@ -20,7 +20,7 @@
     <text x="1302" y="95">a confirmar no carro</text>
   </g>
   <text x="36" y="122" font-size="13" fill="#6b4e00">Avisos: emenda com a bateria desconectada. Lâmpada antes de bico ou bobina. 12 V nunca no GPIO. Pull-down de 10 kΩ em todo gate e em toda entrada do 74HCT244.</text>
-  <text x="36" y="140" font-size="13" fill="#6b4e00">Analógicos com teto ~2,8 V. Não usar strapping 0, 3, 45, 46, USB 19 e 20, UART0 43 e 44, nem o LED 38 ou 48. Lata: conferir WROOM-1 N8R2. Se vier N16R8 ou N8R8, avisar.</text>
+  <text x="36" y="140" font-size="13" fill="#6b4e00">Analógicos com teto ~2,8 V. Não usar strapping 0, 3, 45, 46, USB 19 e 20, UART0 43 e 44, nem o LED 48. O 38 é o /OE do 74HCT244 (conferir se é o LED na v1.1). Lata: conferir WROOM-1 N8R2. Se vier N16R8 ou N8R8, avisar.</text>
   <text x="36" y="158" font-size="13" fill="#6b4e00">O desenho mostra os pinos novos da S3 N8R2. O firmware ainda está nos pinos antigos da ESP32 clássica. O Lucas atualiza isso num PR só de código, depois.</text>
 <text x="36" y="168" font-size="13" font-weight="700" fill="#555">Origem na mesa</text>
 <text x="700" y="168" font-size="13" font-weight="700" fill="#555">Meio do fio</text>
@@ -250,7 +250,7 @@
 <text x="466" y="1256" font-size="12" fill="#555">a TechGears faz</text>
 <rect x="700" y="1228" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
 <text x="714" y="1256" font-size="16" font-weight="700">Driver de teste</text>
-<text x="714" y="1278" font-size="13">não usar o LED 38 ou 48 da placa</text>
+<text x="714" y="1278" font-size="13">não usar o LED 48; o 38 é o /OE</text>
 <rect x="1180" y="1228" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
 <text x="1194" y="1256" font-size="15" font-weight="700">Resistor + lâmpada ou LED</text>
 <text x="1194" y="1278" font-size="13"></text>

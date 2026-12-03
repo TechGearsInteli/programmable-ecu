@@ -47,7 +47,7 @@ function header(title, subtitle) {
     <text x="1302" y="95">${ORIGEM.confirmar.nome}</text>
   </g>
   <text x="36" y="122" font-size="13" fill="#6b4e00">Avisos: emenda com a bateria desconectada. Lâmpada antes de bico ou bobina. 12 V nunca no GPIO. Pull-down de 10 kΩ em todo gate e em toda entrada do 74HCT244.</text>
-  <text x="36" y="140" font-size="13" fill="#6b4e00">Analógicos com teto ~2,8 V. Não usar strapping 0, 3, 45, 46, USB 19 e 20, UART0 43 e 44, nem o LED 38 ou 48. Lata: conferir WROOM-1 N8R2. Se vier N16R8 ou N8R8, avisar.</text>
+  <text x="36" y="140" font-size="13" fill="#6b4e00">Analógicos com teto ~2,8 V. Não usar strapping 0, 3, 45, 46, USB 19 e 20, UART0 43 e 44, nem o LED 48. O 38 é o /OE do 74HCT244 (conferir se é o LED na v1.1). Lata: conferir WROOM-1 N8R2. Se vier N16R8 ou N8R8, avisar.</text>
   <text x="36" y="158" font-size="13" fill="#6b4e00">O desenho mostra os pinos novos da S3 N8R2. O firmware ainda está nos pinos antigos da ESP32 clássica. O Lucas atualiza isso num PR só de código, depois.</text>`;
 }
 
@@ -131,7 +131,8 @@ const saidas = [
   ["pulso", "confirmar", "GPIO 13, saída crítica", "pull-down 10 kΩ na entrada", "74HCT244 sobe para 5 V", "sem IGBT", "Plugue A, pino A30", "IGPLS1, fio WHT", "Bobina 1, pino 1 do ignitor", "12 V: fusível 24. Massa: G101", "GPIO 13", "A30"],
   ["pulso", "confirmar", "GPIO 14, saída crítica", "pull-down 10 kΩ na entrada", "74HCT244 sobe para 5 V", "ignitor na bobina, a contar fios", "Plugue A, pino A29", "IGPLS2, fio WHT/GRN", "Bobina 2", "ordem 1-3-4-2", "GPIO 14", "A29"],
   ["pulso", "confirmar", "GPIO 21, saída crítica", "pull-down 10 kΩ na entrada", "74HCT244 sobe para 5 V", "não é o GPIO 35/36/37", "Plugue A, pino A28", "IGPLS3, fio WHT/BLK", "Bobina 3", "do manual, a confirmar no carro", "GPIO 21", "A28"],
-  ["pulso", "confirmar", "GPIO 47, saída crítica", "pull-down 10 kΩ na entrada", "74HCT244 sobe para 5 V", "não usar LED 38 nem 48", "Plugue A, pino A27", "IGPLS4, fio WHT/BLU", "Bobina 4", "do manual, a confirmar no carro", "GPIO 47", "A27"],
+  ["pulso", "confirmar", "GPIO 47, saída crítica", "pull-down 10 kΩ na entrada", "74HCT244 sobe para 5 V", "não usar o LED 48", "Plugue A, pino A27", "IGPLS4, fio WHT/BLU", "Bobina 4", "do manual, a confirmar no carro", "GPIO 47", "A27"],
+  ["pulso", "confirmar", "GPIO 38, /OE do 74HCT244", "pull-up 10 kΩ para 5 V", "Chave geral das 4 bobinas", "bobinas desligadas no boot", "Não passa no plugue Honda", "fica dentro da caixa", "Pino /OE do 74HCT244", "conferir se o 38 é o LED na v1.1", "GPIO 38", "/OE"],
   ["pulso", "confirmar", "GPIO 15, PWM", "pull-down 10 kΩ no gate", "MOSFET low-side", "12 V da IACV vem do relé 1", "Plugue A, pino A12", "IACV, frequência a medir", "IACV de 3 fios", "do manual, a confirmar no carro", "GPIO 15", "A12"],
   ["pulso", "carro", "GPIO 40, saída lenta", "pull-down 10 kΩ no gate", "MOSFET aterra o comando", "relé da ventoinha já existe", "Plugue B, pino B6", "FANC, fio GRN", "Relé da ventoinha do carro", "obrigatória no primeiro teste", "GPIO 40", "B6"],
   ["pulso", "carro", "GPIO 17, saída lenta", "pull-down 10 kΩ no gate", "Transistor/MOSFET", "não desenhar relé extra nosso", "Plugue E, pino E10", "FPR, fio GRN/YEL", "Relé da bomba do carro", "escorva 2 s, depois só girando", "GPIO 17", "E10"],
@@ -233,7 +234,7 @@ const mesa = [
   ["pulso", "nossa", "GPIO 13", "pull-down 10 kΩ na entrada", "74HCT244, ou lâmpada direta em teste", "o buffer é o alvo do carro", "Resistor + lâmpada ou LED", "lâmpada antes da bobina", "Lâmpada bobina 1", "", "GPIO 13", "lâmpada 5"],
   ["pulso", "nossa", "GPIO 14", "pull-down 10 kΩ", "Driver de teste", "", "Resistor + lâmpada ou LED", "", "Lâmpada bobina 2", "", "GPIO 14", "lâmpada 6"],
   ["pulso", "nossa", "GPIO 21", "pull-down 10 kΩ", "Driver de teste", "", "Resistor + lâmpada ou LED", "", "Lâmpada bobina 3", "", "GPIO 21", "lâmpada 7"],
-  ["pulso", "nossa", "GPIO 47", "pull-down 10 kΩ", "Driver de teste", "não usar o LED 38 ou 48 da placa", "Resistor + lâmpada ou LED", "", "Lâmpada bobina 4", "", "GPIO 47", "lâmpada 8"],
+  ["pulso", "nossa", "GPIO 47", "pull-down 10 kΩ", "Driver de teste", "não usar o LED 48; o 38 é o /OE", "Resistor + lâmpada ou LED", "", "Lâmpada bobina 4", "", "GPIO 47", "lâmpada 8"],
   ["uart", "nossa", "GPIO 41 TX", "3,3 V", "Três fios", "igual ao carro", "RX da Waveshare", "GPIO 18 no board.h, a confirmar", "Tela ou simulador LVGL", "se a tela ainda não estiver na mesa", "GPIO 41", "tela RX"],
   ["uart", "nossa", "GPIO 42 RX", "3,3 V", "20 mensagens/s", "", "TX da Waveshare", "GPIO 17 no board.h, a confirmar", "Tela ou simulador LVGL", "", "GPIO 42", "tela TX"],
   ["gnd", "nossa", "GND calculadora", "terceiro fio", "Sem 12 V", "sem fio de lâmpada na tela", "GND da tela", "", "Waveshare ou simulador", "", "GND", "GND"],

@@ -80,7 +80,7 @@ Fonte: desenho da equipe. SVG editável: `docs/docs/img/diagrama-sistema/mesa.sv
 
 </div>
 
-&emsp;MAP, TPS e a wideband 0–5 V passam por divisor e proteção, com teto de cerca de 2,8 V no pino, porque o ADC da S3 é preciso só até cerca de 2,9 V. CLT e IAT são termistores: pull-up de 3,3 V e proteção, sem um segundo divisor, com o mesmo teto. CKP e CMP, Hall de 3 fios segundo o manual, entram com pull-up de 3,3 V, resistor em série e clamp. Todo gate de MOSFET e toda entrada do 74HCT244 levam pull-down de 10 kΩ. A tela não entra nesse caminho. O notebook entra só por USB.
+&emsp;MAP, TPS e a wideband 0–5 V passam por divisor e proteção, com teto de cerca de 2,8 V no pino, porque o ADC da S3 é preciso só até cerca de 2,9 V. CLT e IAT são termistores: pull-up de 3,3 V e proteção, sem um segundo divisor, com o mesmo teto. CKP e CMP, Hall de 3 fios segundo o manual, entram com pull-up de 3,3 V, resistor em série e clamp. Todo gate de MOSFET e toda entrada do 74HCT244 levam pull-down de 10 kΩ. O /OE do 74HCT244, que liga ou desliga as quatro bobinas de uma vez, vai no GPIO 38 com pull-up de 10 kΩ para 5 V: as bobinas nascem desligadas e só ligam depois que o firmware sincroniza o giro (decisão de 2 de dezembro de 2026). Na DevKitC v1.1 o GPIO 38 é o LED RGB; se a placa for essa versão, o /OE passa para o 48. A tela não entra nesse caminho. O notebook entra só por USB.
 
 ## O que entra no ESP do motor
 
@@ -190,6 +190,7 @@ Fonte: elaborado pelos autores, alinhado ao contexto de decisões da equipe e à
 | GPIO 14 | 74HCT244 e bobina 2 | A29 | 14 | pulso | mapa S3 N8R2; pino a confirmar no carro |
 | GPIO 21 | 74HCT244 e bobina 3 | A28 | 21 | pulso | mapa S3 N8R2; pino a confirmar no carro |
 | GPIO 47 | 74HCT244 e bobina 4 | A27 | 47 | pulso | mapa S3 N8R2; pino a confirmar no carro |
+| GPIO 38 | /OE do 74HCT244, chave geral das bobinas | não passa no plugue | 38 | nível | pull-up de 10 kΩ para 5 V (02/12/2026); conferir se o 38 é o LED RGB na v1.1 |
 | GPIO 15 | MOSFET e IACV | A12 | 15 | pulso | mapa S3 N8R2; pino a confirmar no carro |
 | GPIO 40 | Relé da ventoinha do carro | B6 | 40 | pulso | mapa S3 N8R2; pino a confirmar no carro |
 | GPIO 17 | Relé da bomba do carro | E10 | 17 | pulso | mapa S3 N8R2; pino a confirmar no carro |
