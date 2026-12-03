@@ -90,6 +90,11 @@ def key(x: float, y: float) -> tuple[float, float]:
     return (round(x, 3), round(y, 3))
 
 
+def g(value: float) -> float:
+    """Encaixa na grade de conexão do KiCad (1,27 mm)."""
+    return round(round(value / 1.27) * 1.27, 3)
+
+
 # ---------------------------------------------------------------- símbolos
 
 
@@ -379,6 +384,7 @@ class Text:
     bold: bool = False
     color: tuple[int, int, int] | None = None
     justify: str = "left top"
+    park: bool = False
 
 
 class Sheet:
@@ -398,6 +404,14 @@ class Sheet:
         self.frames: list[tuple[float, float, float, float]] = []
         self.nodes: set[tuple[float, float]] = set()
         self.counters: dict[str, int] = {}
+        self.blocks: list[tuple[str, tuple, tuple]] = []
+        self.local_labels: list[tuple[str, float, float, int]] = []
+
+    def mark(self) -> tuple:
+        return (len(self.parts), len(self.segments), len(self.labels), len(self.texts), len(self.noconn), len(self.rects))
+
+    def add_block(self, name: str, start: tuple) -> None:
+        self.blocks.append((name, start, self.mark()))
 
     def ref(self, prefix: str) -> str:
         self.counters[prefix] = self.counters.get(prefix, 0) + 1
@@ -521,12 +535,15 @@ class Sheet:
         angle = {"right": 0, "left": 180, "up": 90, "down": 270}[side]
         self.labels.append((name, round(x, 3), round(y, 3), angle, shape))
 
+    def local(self, name: str, x: float, y: float) -> None:
+        self.local_labels.append((name, round(x, 3), round(y, 3), 0))
+
     def nc(self, x: float, y: float) -> None:
         self.noconn.append(key(x, y))
 
     def text(self, x: float, y: float, text: str, size: float = 1.27, bold: bool = False,
-             color: tuple[int, int, int] | None = None, justify: str = "left top") -> None:
-        self.texts.append(Text(x, y, text, size, bold, color, justify))
+             color: tuple[int, int, int] | None = None, justify: str = "left top", park: bool = False) -> None:
+        self.texts.append(Text(x, y, text, size, bold, color, justify, park))
 
     def confirm(self, x: float, y: float, text: str, justify: str = "left top") -> None:
         self.text(x, y, "A CONFIRMAR: " + text, 1.27, True, RED, justify)
@@ -567,6 +584,10 @@ class Sheet:
             k = key(x, y)
             if k in counts:
                 counts[k] += 1
+        for _name, x, y, _a in self.local_labels:
+            k = key(x, y)
+            if k in counts:
+                counts[k] += 1
         return counts
 
     def render(self) -> str:
@@ -603,6 +624,11 @@ class Sheet:
                 f' (stroke (width 0.5) (type solid) (color 40 70 140 1)) (fill (type none)) (uuid "{uid()}"))'
             )
         out += [text_item(t) for t in self.texts]
+        for name, x, y, angle in self.local_labels:
+            out.append(
+                f'\t(label "{esc(name)}" (at {num(x)} {num(y)} {angle})'
+                f' (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "{uid()}"))'
+            )
         for name, x, y, angle, shape in self.labels:
             justify = "right" if angle in (180, 270) else "left"
             out.append(
@@ -794,6 +820,7 @@ def build_power() -> Sheet:
             end = (fz.p("2")[0] + 7.62, out[1])
             sh.wire(fz.p("2"), end)
             sh.label(out_net, *end, "right", "output")
+            sense_at = sh.mark()
             div = sh.node(end[0], end[1] + 7.62)
             sh.wire(end, div)
             rtop = resistor_v(sh, "10k", div[0], div[1] + 2.54, fields="left")
@@ -809,6 +836,8 @@ def build_power() -> Sheet:
             adc = (mid[0] + 17.78, mid[1])
             sh.wire(mid, (zx, mid[1]), adc)
             sh.label("SENS_5V_ADC", *adc, "right", "output")
+            sh.add_block("divisor", sense_at)
+            sh.sense_tap = end
         else:
             flag = sh.node(out[0] + 12.7, out[1])
             sh.wire(out, flag, (out[0] + 22.86, out[1]), (out[0] + 22.86, cy - 7.62))
@@ -843,7 +872,7 @@ def build_power() -> Sheet:
         "- ESP + reguladores < 1 A; solenoide do VTEC ~1 A em 14 V.\n"
         "- Total ~2 A: o fusível de 5 A tem folga."
     )
-    sh.text(218.44, 38.1, notes, 1.27)
+    sh.text(218.44, 38.1, notes, 1.27, park=True)
     return sh
 
 
@@ -937,7 +966,7 @@ def build_mcu() -> Sheet:
         "  nas regiões das saídas.\n"
         "- A placa recebe +5V do buck U201 e gera o próprio 3,3 V."
     )
-    sh.text(274.32, 38.1, notes, 1.27)
+    sh.text(274.32, 38.1, notes, 1.27, park=True)
     sh.confirm(274.32, 99.06, "a placa comprada é clone. Ler N8R2 na lata do módulo;\nse vier R8 (PSRAM octal), 35 a 37 deixam de ser livres\n(o mapa não usa esses pinos).")
     sh.confirm(274.32, 114.3, "numeração J1/J3 do user guide DevKitC-1 v1.1;\nconferir na placa recebida.")
     return sh
@@ -988,7 +1017,7 @@ def build_analog() -> Sheet:
         "- MAP e TPS são alimentados por +5V_SENS (alimentação) e voltam\n"
         "  pelas massas SG1 e SG2 (conectores)."
     )
-    sh.text(254.0, 38.1, notes, 1.27)
+    sh.text(254.0, 38.1, notes, 1.27, park=True)
     return sh
 
 
@@ -1027,7 +1056,7 @@ def build_ckp() -> Sheet:
         "- Não entra condicionador VR (MAX9926): os sensores são Hall de 3 fios.\n"
         "- Roda fônica: 12+1 no firmware, fácil de trocar (fatos.md, 29/11)."
     )
-    sh.text(254.0, 38.1, notes, 1.27)
+    sh.text(254.0, 38.1, notes, 1.27, park=True)
     return sh
 
 
@@ -1050,7 +1079,7 @@ def build_injectors() -> Sheet:
         "- O IRLZ44N tem Rds(on) especificado em 4 a 5 V; em 3,3 V\n"
         "  serve para ~1 A, mas medir o aquecimento na mesa."
     )
-    sh.text(254.0, 38.1, notes, 1.27)
+    sh.text(254.0, 38.1, notes, 1.27, park=True)
     sh.confirm(254.0, 96.52, "ohms do bico no carro (manual: 10 a 13 Ohm).")
     return sh
 
@@ -1136,7 +1165,7 @@ def build_coils() -> Sheet:
         "- C 100 nF entre VCC e GND do 74HCT244, junto ao CI.\n"
         "  (não está na lista de compras)."
     )
-    sh.text(284.48, 38.1, notes, 1.27)
+    sh.text(284.48, 38.1, notes, 1.27, park=True)
     sh.confirm(284.48, 106.68, "tensão do pulso que a bobina aceita\n(o manual Honda não imprime; 5 V é o padrão FuelTech).")
     return sh
 
@@ -1234,7 +1263,7 @@ def build_relays() -> Sheet:
     caption(x0 - 20.32, y + 20.32, "VTEC: VTS (B15), high-side",
             "GPIO18. O relé JD1914 manda +12V protegido ao solenoide\n(14 a 30 Ohm, ~1 A). NC (pino 12) sem uso.")
 
-    sh.text(45.72, 30.48, "As saídas low-side (bomba, ventoinha, IACV e NEP) repetem o canal do bico:\n100 R no gate, 10k de pull-down, IRLZ44N e 1N4007 para o +12V_IGP.", 1.27, False, GRAY)
+    sh.text(45.72, 30.48, "As saídas low-side (bomba, ventoinha, IACV e NEP) repetem o canal do bico:\n100 R no gate, 10k de pull-down, IRLZ44N e 1N4007 para o +12V_IGP.", 1.27, False, GRAY, park=True)
     return sh
 
 
@@ -1243,6 +1272,7 @@ def build_connectors() -> Sheet:
     sh.header("Cada fio cortado do plugue Honda (A, B, E) chega à caixa por um engate. À esquerda: pino Honda, nome e cor; à direita: a net")
 
     def group(x: float, y: float, title: str, rows: list[tuple[str, str]]) -> None:
+        start = sh.mark()
         count = len(rows)
         top_offset = {1: 0, 2: 0, 3: -2.54, 4: -2.54, 5: -5.08}[count]
         conn = sh.part(f"Conn_01x0{count}", "J", title, at=(x, y - top_offset), mirror=True, fields="none")
@@ -1262,6 +1292,7 @@ def build_connectors() -> Sheet:
             else:
                 sh.wire((px, py), (px + 7.62, py))
                 sh.label(net, px + 7.62, py, "right", "bidirectional")
+        sh.add_block(title, start)
 
     col1, col2, col3 = 81.28, 213.36, 345.44
     group(col1, 43.18, "Alimentação da caixa", [
@@ -1343,7 +1374,8 @@ def build_connectors() -> Sheet:
         "- Pinos Honda do manual L15A1 (IN) / L15A6; os marcados em vermelho ainda não\n"
         "  foram conferidos no carro."
     )
-    sh.text(25.4, 200.66, notes, 1.27)
+    sh.text(25.4, 200.66, notes, 1.27, park=True)
+    wave = sh.mark()
     lcd = sh.part("Waveshare_LCD", "U", "Waveshare ESP32-S3-Touch-LCD-4.3", at=(96.52, 175.26), fields="right")
     for number, net in (("1", "UART_TX"), ("2", "UART_RX")):
         pin = lcd.p(number)
@@ -1352,6 +1384,8 @@ def build_connectors() -> Sheet:
     gnd = lcd.p("3")
     sh.wire(gnd, (gnd[0] - 5.08, gnd[1]))
     sh.gnd(gnd[0] - 5.08, gnd[1], rot=270)
+    sh.add_block("Waveshare", wave)
+    star = sh.mark()
     sh.text(25.4, 248.92, "Estrela de massa: PG, LG, SG e o GND do wideband se encontram num ponto e seguem separados até o engate.", 1.27, True)
     bus_x = 30.48
     for index, name in enumerate(("PG", "LG", "SG", "GND_WB")):
@@ -1365,13 +1399,14 @@ def build_connectors() -> Sheet:
             sh.gnd(bus_x, y - 5.08)
         else:
             sh.wire((bus_x, y), (bus_x, y - 7.62))
+    sh.add_block("estrela", star)
     sh.text(25.4, 292.1,
             "Tabela de terminais do kit JAVORINE 135PCAS (par macho/fêmea, com capa, sem vedação)\n"
             "- 6,3 mm: IG1, IGP, PG e os fios grossos de 12 V.\n"
             "- 4,8 mm: bicos e bobinas. Bitola a confirmar no carro.\n"
             "- 2,8 mm: sensores, UART, wideband, IACV, NEP e VTEC.\n"
             "- Cada fio cortado leva um par. A volta é reencaixar no fio original.",
-            1.27)
+            1.27, park=True)
     return sh
 
 
@@ -1554,28 +1589,330 @@ def paste(flat: Sheet, sheet: Sheet, x: float, y: float, pad: float = 7.62) -> t
     return x + w, y + h
 
 
+def _shift_part(part: Part, dx: float, dy: float) -> None:
+    part.x, part.y = round(part.x + dx, 3), round(part.y + dy, 3)
+    part.pins = {n: (round(a + dx, 3), round(b + dy, 3)) for n, (a, b) in part.pins.items()}
+    part.body = (part.body[0] + dx, part.body[1] + dy, part.body[2] + dx, part.body[3] + dy)
+    part.fields = [(n, v, fx + dx, fy + dy, j, h) for n, v, fx, fy, j, h in part.fields]
+
+
+def _shift_range(sheet: Sheet, start: tuple, end: tuple, dx: float, dy: float) -> None:
+    if abs(dx) < 1e-9 and abs(dy) < 1e-9:
+        return
+    moved = set()
+    for part in sheet.parts[start[0] : end[0]]:
+        for xy in part.pins.values():
+            moved.add(key(*xy))
+        _shift_part(part, dx, dy)
+    for index in range(start[1], end[1]):
+        a, b, c, d = sheet.segments[index]
+        moved.add(key(a, b))
+        moved.add(key(c, d))
+        sheet.segments[index] = (round(a + dx, 3), round(b + dy, 3), round(c + dx, 3), round(d + dy, 3))
+    relabeled = []
+    for index, lab in enumerate(sheet.labels):
+        if start[2] <= index < end[2]:
+            moved.add(key(lab[1], lab[2]))
+            relabeled.append((lab[0], round(lab[1] + dx, 3), round(lab[2] + dy, 3), lab[3], lab[4]))
+        else:
+            relabeled.append(lab)
+    sheet.labels = relabeled
+    for text in sheet.texts[start[3] : end[3]]:
+        text.x, text.y = text.x + dx, text.y + dy
+    noconn = []
+    for index, pt in enumerate(sheet.noconn):
+        if start[4] <= index < end[4]:
+            noconn.append(key(pt[0] + dx, pt[1] + dy))
+        else:
+            noconn.append(pt)
+    sheet.noconn = noconn
+    rects = []
+    for index, rect in enumerate(sheet.rects):
+        if start[5] <= index < end[5]:
+            rects.append((rect[0] + dx, rect[1] + dy, rect[2] + dx, rect[3] + dy))
+        else:
+            rects.append(rect)
+    sheet.rects = rects
+    sheet.nodes = {key(pt[0] + dx, pt[1] + dy) if pt in moved else pt for pt in sheet.nodes}
+
+
+def _shift_all(sheet: Sheet, dx: float, dy: float) -> None:
+    _shift_range(sheet, (0, 0, 0, 0, 0, 0), sheet.mark(), dx, dy)
+
+
+def _block(sheet: Sheet, name: str) -> tuple[tuple, tuple]:
+    return next(item for item in sheet.blocks if item[0] == name)[1:]
+
+
+def _label_xy(sheet: Sheet, name: str) -> tuple[float, float]:
+    return next((x, y) for lab, x, y, _a, _s in sheet.labels if lab == name)
+
+
+def _move_block_to(sheet: Sheet, name: str, net: str, target: tuple[float, float]) -> None:
+    start, end = _block(sheet, name)
+    x, y = next((lx, ly) for index, (lab, lx, ly, _a, _s) in enumerate(sheet.labels) if start[2] <= index < end[2] and lab == net)
+    _shift_range(sheet, start, end, target[0] - x, target[1] - y)
+
+
+def _copy_sheet(flat: Sheet, sheet: Sheet) -> None:
+    flat.parts += sheet.parts
+    flat.segments += sheet.segments
+    flat.labels += sheet.labels
+    flat.noconn += sheet.noconn
+    flat.nodes |= sheet.nodes
+    flat.rects += sheet.rects
+    flat.local_labels += sheet.local_labels
+    flat.texts += [text for text in sheet.texts if not text.park]
+
+
+def _frame(flat: Sheet, parts: list[Part], title: str) -> None:
+    if not parts:
+        return
+    x1 = min(p.body[0] for p in parts) - 2.54
+    y1 = min(p.body[1] for p in parts) - 6.5
+    x2 = max(p.body[2] for p in parts) + 2.54
+    y2 = max(p.body[3] for p in parts) + 2.54
+    flat.frames.append((x1, y1, x2, y2))
+    flat.text(x1 + 1.27, y1 + 1.2, title, 1.6, True, BLUE)
+
+
+def _hits(flat: Sheet, x1: float, y1: float, x2: float, y2: float, allowed: set[tuple[float, float]], limit: int | None = None) -> bool:
+    """Encosta num pino ou num fio que não seja o ponto de partida da própria net."""
+    if abs(x1 - x2) < 1e-6 and abs(y1 - y2) < 1e-6:
+        return False
+    seg = (x1, y1, x2, y2)
+    ends = {key(x1, y1), key(x2, y2)}
+    for part in flat.parts:
+        for xy in part.pins.values():
+            k = key(*xy)
+            if k in allowed:
+                continue
+            if k in ends or on_interior(seg, *xy):
+                return True
+    foreign = flat.segments if limit is None else flat.segments[:limit]
+    for old in foreign:
+        for px, py in ((old[0], old[1]), (old[2], old[3])):
+            if key(px, py) in allowed:
+                continue
+            if key(px, py) in ends or on_interior(seg, px, py):
+                return True
+        if on_interior(old, x1, y1) and key(x1, y1) not in allowed:
+            return True
+        if on_interior(old, x2, y2) and key(x2, y2) not in allowed:
+            return True
+        same_h = abs(y1 - y2) < 1e-6 and abs(old[1] - old[3]) < 1e-6 and abs(y1 - old[1]) < 1e-6
+        same_v = abs(x1 - x2) < 1e-6 and abs(old[0] - old[2]) < 1e-6 and abs(x1 - old[0]) < 1e-6
+        if same_h and min(x1, x2) < max(old[0], old[2]) - 1e-6 and min(old[0], old[2]) < max(x1, x2) - 1e-6:
+            return True
+        if same_v and min(y1, y2) < max(old[1], old[3]) - 1e-6 and min(old[1], old[3]) < max(y1, y2) - 1e-6:
+            return True
+    return False
+
+
+def _lay(flat: Sheet, path: list[tuple[float, float]], allowed: set[tuple[float, float]]) -> bool:
+    pairs = list(zip(path, path[1:]))
+    if not pairs or any(_hits(flat, *a, *b, allowed) for a, b in pairs):
+        return False
+    flat.wire(*path)
+    for corner in path[1:-1]:
+        flat.node(*corner)
+    return True
+
+
+def _to_gutter(flat: Sheet, pt: tuple[float, float], gutter: float, floor: float) -> float | None:
+    """Leva o ponto até a coluna da margem sem encostar em outra net."""
+    x, y = pt
+    allowed = {key(*pt)}
+    heights = [y, floor, 15.24, 22.86, 31.75]
+    heights += [round(y + step, 3) for step in (
+        5.08, -5.08, 10.16, -10.16, 15.24, -15.24, 20.32, -20.32, 25.4, -25.4, 30.48, -30.48, 40.64, -40.64,
+    )]
+    for ey in heights:
+        if abs(ey - y) < 0.01:
+            continue
+        if _lay(flat, [(x, y), (x, ey), (gutter, ey)], allowed):
+            return ey
+    for hop_abs in (5.08, 10.16, 15.24, 20.32, 30.48):
+        bend = round(x + (hop_abs if gutter > x else -hop_abs), 3)
+        for ey in heights:
+            if abs(ey - y) < 0.01:
+                path = [(x, y), (gutter, y)]
+            else:
+                path = [(x, y), (bend, y), (bend, ey), (gutter, ey)]
+            if _lay(flat, path, allowed):
+                return path[-1][1]
+    return None
+
+
+def _route(flat: Sheet, mcu: Part) -> None:
+    """Fio até a margem, coluna exclusiva por net, volta por baixo. Não encosta em pino alheio."""
+    groups: dict[str, list[tuple]] = {}
+    for lab in flat.labels:
+        groups.setdefault(lab[0], []).append(lab)
+    floor0 = g(max(max(seg[1], seg[3]) for seg in flat.segments) + 6.35)
+    kept: list[tuple] = []
+    pending: list[tuple[str, list[tuple[float, float]]]] = []
+    cx = (mcu.body[0] + mcu.body[2]) / 2
+    for name, labs in groups.items():
+        pts = [(x, y) for _n, x, y, _a, _s in labs]
+        if len(pts) >= 2 and max(p[0] for p in pts) - min(p[0] for p in pts) < 55 and max(p[1] for p in pts) - min(p[1] for p in pts) < 25:
+            kept.extend(labs)
+            continue
+        pending.append((name, labs, pts))
+    fresh: list[tuple] = []
+    for index, (name, labs, pts) in enumerate(pending):
+        left_x = g(6.35 + index * 1.27)
+        right_x = g(1181.1 - index * 1.27)
+        floor = g(floor0 + index * 1.27)
+        arrived: list[tuple[float, float]] = []
+        missed = 0
+        owned = len(flat.segments)
+        for x, y in pts:
+            gutter = left_x if x < cx else right_x
+            ey = _to_gutter(flat, (x, y), gutter, floor)
+            if ey is None:
+                gutter = right_x if gutter == left_x else left_x
+                ey = _to_gutter(flat, (x, y), gutter, floor)
+            if ey is None:
+                missed += 1
+                continue
+            arrived.append((gutter, ey))
+            flat.node(gutter, ey)
+        gutters = sorted({gx for gx, _y in arrived})
+        spine_ok = missed == 0 and len(arrived) == len(pts)
+        for gutter in gutters:
+            ys = [gy for gx, gy in arrived if gx == gutter]
+            if max(ys) - min(ys) > 0.01:
+                allowed = {key(gutter, gy) for gy in ys}
+                if _hits(flat, gutter, min(ys), gutter, max(ys), allowed, owned):
+                    spine_ok = False
+                else:
+                    flat.wire((gutter, min(ys)), (gutter, max(ys)))
+        if len(gutters) == 2 and spine_ok:
+            drops = []
+            for gutter in gutters:
+                ys = [gy for gx, gy in arrived if gx == gutter]
+                top = max(ys)
+                if abs(top - floor) > 0.01 and _hits(flat, gutter, top, gutter, floor, {key(gutter, top), key(gutter, floor)}, owned):
+                    spine_ok = False
+                drops.append((gutter, top))
+            bridge_ok = spine_ok and not _hits(
+                flat, gutters[0], floor, gutters[1], floor, {key(gutters[0], floor), key(gutters[1], floor)}, owned
+            )
+            if bridge_ok:
+                for gutter, top in drops:
+                    flat.node(gutter, floor)
+                    if abs(top - floor) > 0.01:
+                        flat.wire((gutter, top), (gutter, floor))
+                flat.wire((gutters[0], floor), (gutters[1], floor))
+            else:
+                spine_ok = False
+        if spine_ok and arrived:
+            gx, gy = arrived[0]
+            gy2 = round(gy + 2.54, 3)
+            if gy2 != gy and not _hits(flat, gx, gy, gx, gy2, {key(gx, gy)}):
+                flat.wire((gx, gy), (gx, gy2))
+            else:
+                gy2 = gy
+            fresh.append((name, gx, gy, 0, "bidirectional"))
+            fresh.append((name, gx, gy2, 0, "bidirectional"))
+        else:
+            kept.extend(labs)
+    flat.labels = kept + fresh
+
+
 def build_flat() -> Sheet:
-    grid = [
-        [build_analog(), build_power(), build_injectors()],
-        [build_ckp(), build_mcu(), build_coils()],
-        [build_notes(), build_connectors(), build_relays()],
-    ]
-    gap, pad = 7.62, 7.62
-    sizes = [[(lambda e: (e[2] - e[0] + 2 * pad, e[3] - e[1] + 2 * pad))(extent(r)) for r in row] for row in grid]
-    widths = [snap(max(sizes[r][c][0] for r in range(3))) + G for c in range(3)]
-    heights = [snap(max(w_h[1] for w_h in row)) + G for row in sizes]
+    analog, power, inj = build_analog(), build_power(), build_injectors()
+    ckp, mcu, coils = build_ckp(), build_mcu(), build_coils()
+    notes, conn, relays = build_notes(), build_connectors(), build_relays()
+
+    _shift_all(mcu, g(600 - 182.88), g(430 - 134.62))
+    _shift_all(analog, g(450 - 121.92), g(300 - 50.80))
+    _shift_all(ckp, g(450 - 137.16), g(520 - 66.04))
+    _shift_all(inj, g(780 - 50.80), g(290 - 63.50))
+    _shift_all(coils, g(780 - 132.08), g(470 - 50.80))
+    _shift_all(relays, g(780 - 45.72), g(610 - 68.58))
+    _shift_all(power, g(470 - 96.52), g(55 - 55.88))
+
+    start, end = _block(power, "divisor")
+    moved_tap = power.segments[start[1]][0], power.segments[start[1]][1]
+    _move_block_to(power, "divisor", "SENS_5V_ADC", (g(450), g(680)))
+    power.labels.append(("+5V_SENS", *power.segments[start[1]][:2], 0, "output"))
+
+    def beside(block: str, net: str, gap: float) -> None:
+        host = next(sh for sh in (analog, ckp, inj, coils, relays, power, mcu) if any(lab[0] == net for lab in sh.labels))
+        hx, hy = _label_xy(host, net)
+        _move_block_to(conn, block, net, (hx + gap, hy))
+
+    beside("Alimentação da caixa", "+12V_IG1", g(-28))
+    beside("MAP", "MAP_SIG", g(-28))
+    beside("TPS", "TPS_SIG", g(-28))
+    beside("CLT (temperatura do líquido)", "CLT_IN", g(-28))
+    beside("IAT (temperatura do ar)", "IAT_IN", g(-28))
+    beside("CKP (giro, 3 fios)", "CKP_SIG", g(-28))
+    beside("CMP/TDC (fase, 3 fios)", "CMP_SIG", g(-28))
+    _move_block_to(conn, "Wideband RT LSU 4.9 (fora do plugue)", "WB_SIG", (g(_label_xy(power, "WB_SIG")[0] + 30), _label_xy(power, "WB_SIG")[1]))
+    beside("Bicos (low-side)", "INJ1", g(36))
+    beside("Bobinas (IGPLS, pulso 5 V)", "IGN1", g(36))
+    beside("Relés e saídas auxiliares", "PUMP", g(36))
+    _move_block_to(conn, "Waveshare", "UART_TX", (g(600), g(560)))
+    _move_block_to(conn, "Tela Waveshare (UART 3,3 V)", "UART_TX", (g(560), g(590)))
+    _move_block_to(conn, "estrela", "PG", (g(250), g(740)))
+    star_start, star_end = _block(conn, "estrela")
+    sx, sy = next((lx, ly) for index, (lab, lx, ly, _a, _s) in enumerate(conn.labels) if star_start[2] <= index < star_end[2] and lab == "PG")
+    _move_block_to(conn, "Massas da central", "PG", (g(sx - 45), sy))
+
     flat = Sheet(f"{PROJECT}.kicad_sch", "ECU TechGears: esquemático da caixa do motor", 1, paper="A0")
-    flat.text(25.4, 17.78, flat.title, 5.0, True)
-    flat.text(25.4, 27.94, "Honda Fit 1.5 EX manual 2006 (L15A6). ESP32-S3 DevKitC-1 N8R2 no motor; a tela Waveshare só conversa por UART (TX, RX e GND).", 2.0, False, GRAY)
-    y = 38.1
-    for r, row in enumerate(grid):
-        x = 25.4
-        for c, region in enumerate(row):
-            paste(flat, region, x, y, pad)
-            x1, y1, _x2, _y2 = flat.frames[-1]
-            flat.frames[-1] = (x1, y1, x1 + widths[c] - gap, y1 + heights[r] - gap)
-            x += widths[c]
-        y += heights[r]
+    flat.text(20, 14, flat.title, 4.0, True)
+    flat.text(20, 22, "DevKit no centro. Cada GPIO chega por fio desenhado. Entre regiões não há rótulo global.", 1.6, False, GRAY)
+    parked: list[Text] = []
+    framed = (
+        (mcu, "ESP32-S3 DevKitC-1"),
+        (analog, "Entradas analógicas"),
+        (ckp, "CKP e CMP"),
+        (inj, "Bicos"),
+        (coils, "Bobinas"),
+        (relays, "Relés e saídas"),
+        (power, "Alimentação"),
+    )
+    div_s, div_e = _block(power, "divisor")
+    for sheet, title in framed:
+        _copy_sheet(flat, sheet)
+        parts = sheet.parts
+        if sheet is power:
+            parts = sheet.parts[: div_s[0]] + sheet.parts[div_e[0] :]
+        _frame(flat, parts, title)
+    _frame(flat, power.parts[div_s[0] : div_e[0]], "Leitura do +5V_SENS")
+    _shift_all(notes, g(980), g(40))
+    _copy_sheet(flat, notes)
+    _copy_sheet(flat, conn)
+    for block_name, title in (
+        ("Alimentação da caixa", "12 V da caixa"),
+        ("Massas da central", "Massas"),
+        ("Tela Waveshare (UART 3,3 V)", "UART do chicote"),
+        ("Wideband RT LSU 4.9 (fora do plugue)", "Wideband"),
+        ("MAP", "MAP"), ("TPS", "TPS"),
+        ("CLT (temperatura do líquido)", "CLT"),
+        ("IAT (temperatura do ar)", "IAT"),
+        ("CKP (giro, 3 fios)", "CKP"),
+        ("CMP/TDC (fase, 3 fios)", "CMP"),
+        ("Bicos (low-side)", "Conector dos bicos"),
+        ("Bobinas (IGPLS, pulso 5 V)", "Conector das bobinas"),
+        ("Relés e saídas auxiliares", "Conector das saídas"),
+        ("Waveshare", "Tela"),
+        ("estrela", "Estrela de massa"),
+    ):
+        b0, b1 = _block(conn, block_name)
+        _frame(flat, conn.parts[b0[0] : b1[0]], title)
+    for sheet in (analog, power, inj, ckp, mcu, coils, relays, conn, notes):
+        parked += [t for t in sheet.texts if t.park]
+    if "--noroute" not in sys.argv:
+        _route(flat, next(p for p in flat.parts if p.name.startswith("ESP")))
+    y = 800
+    for text in parked:
+        text.x, text.y, text.park = 20, y, False
+        y += 3.2 * (text.text.count("\n") + 1)
+    flat.texts = [t for t in flat.texts if not t.park] + parked
     return flat
 
 
