@@ -1,0 +1,1434 @@
+"""Gera o esquemático KiCad 8 da ECU TechGears (versão 2, desenho refeito).
+
+As ligações vêm do PR #202 e de docs/docs/fatos.md (vale a linha de 02/12/2026
+22:20: /OE das bobinas no GPIO 38, 23 GPIO). O desenho é posicionado à mão neste
+arquivo, em grade de 2,54 mm, uma função por folha.
+
+Os símbolos saem da biblioteca padrão do KiCad 8 e são copiados para
+ecu-techgears.kicad_sym, que vai junto no git. Sem o KiCad instalado, o script
+relê essa cópia.
+
+Uso:
+  python hardware/kicad/ecu-techgears/gerar_esquematico.py
+  python hardware/kicad/ecu-techgears/gerar_esquematico.py --lint
+"""
+
+from __future__ import annotations
+
+import os
+import re
+import sys
+import uuid
+from dataclasses import dataclass, field
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+PROJECT = "ecu-techgears"
+LIB_NICK = "ECU"
+LIB_FILE = ROOT / f"{PROJECT}.kicad_sym"
+DATE = "2026-12-03"
+REV = "0.2"
+G = 2.54
+
+KICAD_SYMBOLS = [
+    Path(os.environ.get("KICAD8_SYMBOL_DIR", "")),
+    Path(os.environ.get("LOCALAPPDATA", "")) / "Programs/KiCad/8.0/share/kicad/symbols",
+    Path("C:/Program Files/KiCad/8.0/share/kicad/symbols"),
+    Path("/usr/share/kicad/symbols"),
+]
+
+STD_SYMBOLS = {
+    "R": ("Device", "R"),
+    "C": ("Device", "C"),
+    "C_Polarized": ("Device", "C_Polarized"),
+    "D": ("Device", "D"),
+    "D_Schottky": ("Device", "D_Schottky"),
+    "D_Zener": ("Device", "D_Zener"),
+    "D_TVS": ("Device", "D_TVS"),
+    "Fuse": ("Device", "Fuse"),
+    "L": ("Device", "L"),
+    "Q_NPN_BCE": ("Device", "Q_NPN_BCE"),
+    "IRLZ44N": ("Transistor_FET", "IRLZ44N"),
+    "74HCT244": ("74xx", "74HCT244"),
+    "LM2576HVT-5": ("Regulator_Switching", "LM2576HVT-5"),
+    "Relay_SPDT": ("Relay", "Relay_SPDT"),
+    "Conn_01x01": ("Connector_Generic", "Conn_01x01"),
+    "Conn_01x02": ("Connector_Generic", "Conn_01x02"),
+    "Conn_01x03": ("Connector_Generic", "Conn_01x03"),
+    "Conn_01x04": ("Connector_Generic", "Conn_01x04"),
+    "Conn_01x05": ("Connector_Generic", "Conn_01x05"),
+    "GND": ("power", "GND"),
+    "+5V": ("power", "+5V"),
+    "+3V3": ("power", "+3V3"),
+    "+12V": ("power", "+12V"),
+    "PWR_FLAG": ("power", "PWR_FLAG"),
+}
+
+RED = (194, 0, 0)
+GRAY = (110, 110, 110)
+BLUE = (0, 70, 160)
+
+
+def uid() -> str:
+    return str(uuid.uuid4())
+
+
+def num(value: float) -> str:
+    value = round(float(value), 4)
+    if abs(value - round(value)) < 1e-6:
+        return str(int(round(value)))
+    return f"{value:.4f}".rstrip("0").rstrip(".")
+
+
+def esc(text: str) -> str:
+    return text.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
+
+
+def key(x: float, y: float) -> tuple[float, float]:
+    return (round(x, 3), round(y, 3))
+
+
+# ---------------------------------------------------------------- símbolos
+
+
+def extract_symbol(text: str, name: str) -> str | None:
+    start = text.find(f'\n\t(symbol "{name}"')
+    if start < 0:
+        start = text.find(f'\n(symbol "{name}"')
+        if start < 0:
+            return None
+    start = text.find("(", start)
+    depth = 0
+    for index in range(start, len(text)):
+        if text[index] == "(":
+            depth += 1
+        elif text[index] == ")":
+            depth -= 1
+            if depth == 0:
+                return text[start : index + 1]
+    return None
+
+
+def children(block: str) -> list[str]:
+    quote = block.find('"')
+    end_name = block.find('"', quote + 1)
+    depth = 1
+    start = None
+    kids: list[str] = []
+    for index in range(end_name + 1, len(block)):
+        char = block[index]
+        if char == "(":
+            if depth == 1:
+                start = index
+            depth += 1
+        elif char == ")":
+            depth -= 1
+            if depth == 1 and start is not None:
+                kids.append(block[start : index + 1])
+                start = None
+            if depth == 0:
+                break
+    return kids
+
+
+def flatten(name: str, block: str, parent_name: str | None, parent: str | None) -> str:
+    """Símbolo sem extends, com as unidades renomeadas para o nome novo."""
+    if parent is None:
+        kids = children(block)
+        src_name = block.split('"', 2)[1]
+    else:
+        own = {k.split('"', 2)[1]: k for k in children(block) if k.startswith('(property "')}
+        kids = []
+        for kid in children(parent):
+            if kid.startswith('(property "'):
+                kids.append(own.pop(kid.split('"', 2)[1], kid))
+            else:
+                kids.append(kid)
+        kids.extend(own.values())
+        src_name = parent_name
+    out = []
+    for kid in kids:
+        if kid.startswith("(extends "):
+            continue
+        if kid.startswith('(symbol "'):
+            kid = kid.replace(f'(symbol "{src_name}_', f'(symbol "{name}_', 1)
+        out.append(kid)
+    return f'(symbol "{name}"\n' + "\n".join(out) + "\n)"
+
+
+B = "bidirectional"
+ESP_J1 = [
+    ("3V3", "power_out"), ("3V3", "passive"), ("RST", "input"), ("GPIO4", B), ("GPIO5", B),
+    ("GPIO6", B), ("GPIO7", B), ("GPIO15", B), ("GPIO16", B), ("GPIO17", B), ("GPIO18", B),
+    ("GPIO8", B), ("GPIO3", B), ("GPIO46", B), ("GPIO9", B), ("GPIO10", B), ("GPIO11", B),
+    ("GPIO12", B), ("GPIO13", B), ("GPIO14", B), ("5V", "power_in"), ("GND", "power_in"),
+]
+ESP_J3 = [
+    ("GND", "power_in"), ("GPIO43/TX0", B), ("GPIO44/RX0", B), ("GPIO1", B), ("GPIO2", B),
+    ("GPIO42", B), ("GPIO41", B), ("GPIO40", B), ("GPIO39", B), ("GPIO38", B), ("GPIO37", B),
+    ("GPIO36", B), ("GPIO35", B), ("GPIO0", B), ("GPIO45", B), ("GPIO48", B), ("GPIO47", B),
+    ("GPIO21", B), ("GPIO20", B), ("GPIO19", B), ("GND", "power_in"), ("GND", "power_in"),
+]
+
+
+def esp_symbol_block() -> str:
+    """DevKitC-1: J1 à esquerda e J3 à direita, na ordem física do header."""
+    pins = []
+    top = 27.94
+    for side, header, x, angle in (("J1", ESP_J1, -22.86, 0), ("J3", ESP_J3, 22.86, 180)):
+        for index, (name, kind) in enumerate(header):
+            y = top - index * G
+            pins.append(
+                f'(pin {kind} line (at {num(x)} {num(y)} {angle}) (length 7.62)'
+                f' (name "{name}" (effects (font (size 1.27 1.27))))'
+                f' (number "{side}.{index + 1}" (effects (font (size 1.27 1.27)))))'
+            )
+    return (
+        '(symbol "ESP32-S3-DevKitC-1" (pin_names (offset 1.016)) (exclude_from_sim no)'
+        " (in_bom yes) (on_board yes)\n"
+        '(property "Reference" "U" (at 0 32.385 0) (effects (font (size 1.27 1.27))))\n'
+        '(property "Value" "ESP32-S3-DevKitC-1" (at 0 -29.845 0) (effects (font (size 1.27 1.27))))\n'
+        '(property "Footprint" "" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))\n'
+        '(property "Datasheet" "https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/'
+        'esp32-s3-devkitc-1/user_guide_v1.1.html" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))\n'
+        '(property "Description" "ESP32-S3 DevKitC-1 N8R2, headers J1 e J3 na ordem fisica"'
+        " (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))\n"
+        '(symbol "ESP32-S3-DevKitC-1_0_1"\n'
+        "(rectangle (start -15.24 30.48) (end 15.24 -27.94)"
+        " (stroke (width 0.254) (type default)) (fill (type background)))\n)\n"
+        '(symbol "ESP32-S3-DevKitC-1_1_1"\n' + "\n".join(pins) + "\n)\n)"
+    )
+
+
+@dataclass
+class SymbolDef:
+    name: str
+    block: str
+    pins: dict[str, tuple[float, float]]
+    body: tuple[float, float, float, float]
+
+
+def parse_pins(block: str) -> dict[str, tuple[float, float]]:
+    pins = {}
+    for match in re.finditer(r"\(pin \w+ \w+\s*\(at ([-\d.]+) ([-\d.]+) \d+\)[\s\S]*?\(number \"([^\"]*)\"", block):
+        pins[match.group(3)] = (float(match.group(1)), float(match.group(2)))
+    return pins
+
+
+def parse_body(block: str) -> tuple[float, float, float, float]:
+    """Caixa do desenho do símbolo, sem os pinos e sem as propriedades."""
+    xs: list[float] = []
+    ys: list[float] = []
+    graphics = re.sub(r"\(pin \w+ \w+[\s\S]*?\(number \"[^\"]*\"[\s\S]*?\)\s*\)\s*\)", "", block)
+    graphics = re.sub(r"\(property \"[\s\S]*?\(effects[\s\S]*?\)\s*\)\s*\)", "", graphics)
+    for match in re.finditer(r"\((?:xy|start|end|mid) ([-\d.]+) ([-\d.]+)\)", graphics):
+        xs.append(float(match.group(1)))
+        ys.append(float(match.group(2)))
+    for match in re.finditer(r"\(center ([-\d.]+) ([-\d.]+)\)\s*\(radius ([\d.]+)\)", graphics):
+        cx, cy, r = (float(v) for v in match.groups())
+        xs += [cx - r, cx + r]
+        ys += [cy - r, cy + r]
+    if not xs:
+        return (-1.27, -1.27, 1.27, 1.27)
+    return (min(xs), min(ys), max(xs), max(ys))
+
+
+class Library:
+    def __init__(self) -> None:
+        self.defs: dict[str, SymbolDef] = {}
+        source = next((p for p in KICAD_SYMBOLS if str(p) not in ("", ".") and (p / "Device.kicad_sym").exists()), None)
+        cache: dict[str, str] = {}
+        local = LIB_FILE.read_text(encoding="utf-8") if LIB_FILE.exists() else ""
+        for name, (lib, sym) in STD_SYMBOLS.items():
+            if source is not None:
+                if lib not in cache:
+                    cache[lib] = (source / f"{lib}.kicad_sym").read_text(encoding="utf-8")
+                text = cache[lib]
+                block = extract_symbol(text, sym)
+                if block is None:
+                    raise SystemExit(f"símbolo não encontrado: {lib}:{sym}")
+                parent_match = re.search(r'\(extends "([^"]+)"\)', block)
+                if parent_match:
+                    parent = extract_symbol(text, parent_match.group(1))
+                    flat = flatten(name, block, parent_match.group(1), parent)
+                else:
+                    flat = flatten(name, block, None, None)
+            else:
+                flat = extract_symbol(local, name)
+                if flat is None:
+                    raise SystemExit("KiCad 8 não encontrado e ecu-techgears.kicad_sym sem " + name)
+            self.add(name, flat)
+        self.add("ESP32-S3-DevKitC-1", esp_symbol_block())
+
+    def add(self, name: str, block: str) -> None:
+        self.defs[name] = SymbolDef(name, block, parse_pins(block), parse_body(block))
+
+    def write_library(self) -> None:
+        body = "\n".join(d.block for d in self.defs.values())
+        LIB_FILE.write_text(
+            '(kicad_symbol_lib\n(version 20231120)\n(generator "ecu-techgears")\n(generator_version "8.0")\n'
+            + body
+            + "\n)\n",
+            encoding="utf-8",
+        )
+
+    def embedded(self, name: str) -> str:
+        return self.defs[name].block.replace(f'(symbol "{name}"', f'(symbol "{LIB_NICK}:{name}"', 1)
+
+
+LIB = Library()
+
+
+def transform(px: float, py: float, rot: int, mirror: bool) -> tuple[float, float]:
+    """Coordenada do símbolo (Y para cima) para a folha (Y para baixo)."""
+    x, y = px, -py
+    if mirror:
+        x = -x
+    rot %= 360
+    if rot == 90:
+        x, y = y, -x
+    elif rot == 180:
+        x, y = -x, -y
+    elif rot == 270:
+        x, y = -y, x
+    return x, y
+
+
+# ---------------------------------------------------------------- folha
+
+
+@dataclass
+class Part:
+    name: str
+    ref: str
+    value: str
+    x: float
+    y: float
+    rot: int
+    mirror: bool
+    pins: dict[str, tuple[float, float]]
+    body: tuple[float, float, float, float]
+    fields: list[tuple[str, str, float, float, str, bool]] = field(default_factory=list)
+    uuid: str = field(default_factory=uid)
+    in_bom: bool = True
+
+    def p(self, number: str) -> tuple[float, float]:
+        return self.pins[number]
+
+
+@dataclass
+class Text:
+    x: float
+    y: float
+    text: str
+    size: float = 1.27
+    bold: bool = False
+    color: tuple[int, int, int] | None = None
+    justify: str = "left top"
+
+
+class Sheet:
+    def __init__(self, filename: str, title: str, page: int, paper: str = "A3") -> None:
+        self.filename = filename
+        self.title = title
+        self.page = page
+        self.paper = paper
+        self.file_uuid = uid()
+        self.sheet_uuid = uid()
+        self.parts: list[Part] = []
+        self.segments: list[tuple[float, float, float, float]] = []
+        self.labels: list[tuple[str, float, float, int, str]] = []
+        self.noconn: list[tuple[float, float]] = []
+        self.texts: list[Text] = []
+        self.rects: list[tuple[float, float, float, float]] = []
+        self.nodes: set[tuple[float, float]] = set()
+        self.counters: dict[str, int] = {}
+
+    def ref(self, prefix: str) -> str:
+        self.counters[prefix] = self.counters.get(prefix, 0) + 1
+        if prefix.startswith("#"):
+            return f"{prefix}{self.page}{self.counters[prefix]:02d}"
+        return f"{prefix}{self.page - 1}{self.counters[prefix]:02d}"
+
+    def part(
+        self,
+        name: str,
+        prefix: str,
+        value: str,
+        at: tuple[float, float] | None = None,
+        rot: int = 0,
+        mirror: bool = False,
+        anchor: tuple[str, float, float] | None = None,
+        fields: str = "right",
+        show_value: bool = True,
+        show_ref: bool = True,
+        ref: str | None = None,
+    ) -> Part:
+        sdef = LIB.defs[name]
+        if anchor is not None:
+            pin, ax, ay = anchor
+            dx, dy = transform(*sdef.pins[pin], rot, mirror)
+            x, y = ax - dx, ay - dy
+        else:
+            x, y = at
+        pins = {}
+        for number, (px, py) in sdef.pins.items():
+            dx, dy = transform(px, py, rot, mirror)
+            pins[number] = (round(x + dx, 3), round(y + dy, 3))
+        corners = [transform(sdef.body[0], sdef.body[1], rot, mirror), transform(sdef.body[2], sdef.body[3], rot, mirror)]
+        body = (
+            x + min(c[0] for c in corners),
+            y + min(c[1] for c in corners),
+            x + max(c[0] for c in corners),
+            y + max(c[1] for c in corners),
+        )
+        item = Part(name, ref or self.ref(prefix), value, round(x, 3), round(y, 3), rot, mirror, pins, body)
+        item.in_bom = not prefix.startswith("#")
+        self.place_fields(item, fields, show_ref, show_value)
+        self.parts.append(item)
+        return item
+
+    def place_fields(self, part: Part, side: str, show_ref: bool, show_value: bool) -> None:
+        x1, y1, x2, y2 = part.body
+        cx, cy = (x1 + x2) / 2, (y1 + y2) / 2
+        if side == "right":
+            spots = [(x2 + 1.27, cy - 1.27, "left"), (x2 + 1.27, cy + 1.27, "left")]
+        elif side == "left":
+            spots = [(x1 - 1.27, cy - 1.27, "right"), (x1 - 1.27, cy + 1.27, "right")]
+        elif side == "above":
+            spots = [(cx, y1 - 3.81, "center"), (cx, y1 - 1.524, "center")]
+        elif side == "below":
+            spots = [(cx, y2 + 1.524, "center"), (cx, y2 + 3.81, "center")]
+        elif side == "split":
+            spots = [(cx, y1 - 1.778, "center"), (cx, y2 + 1.778, "center")]
+        elif side == "top":
+            spots = [(x1, y1 - 3.81, "left"), (x1, y1 - 1.524, "left")]
+        else:
+            spots = [(cx, cy, "center"), (cx, cy, "center")]
+        part.fields = [
+            ("Reference", part.ref, spots[0][0], spots[0][1], spots[0][2], not show_ref),
+            ("Value", part.value, spots[1][0], spots[1][1], spots[1][2], not show_value),
+        ]
+        self.center_fields(part)
+
+    @staticmethod
+    def center_fields(part: Part) -> None:
+        """Peça girada ou espelhada inverte a justificação do KiCad; centralizado não muda."""
+        if part.rot == 0 and not part.mirror:
+            return
+        fixed = []
+        for name, value, fx, fy, justify, hidden in part.fields:
+            half = len(value) * 1.27 * 0.92 / 2
+            if justify == "left":
+                fx += half
+            elif justify == "right":
+                fx -= half
+            fixed.append((name, value, fx, fy, "center", hidden))
+        part.fields = fixed
+
+    def power(self, kind: str, x: float, y: float, rot: int = 0, show: bool | None = None) -> Part:
+        if show is None:
+            show = kind not in ("GND", "PWR_FLAG")
+        prefix = "#FLG" if kind == "PWR_FLAG" else "#PWR"
+        part = self.part(kind, prefix, kind, at=(x, y), rot=rot, fields="none", show_value=show, show_ref=False)
+        bx1, by1, bx2, by2 = part.body
+        if rot == 0:
+            spot = (x, by1 - 1.27, "center")
+        elif rot == 180:
+            spot = (x, by2 + 1.27, "center")
+        elif rot == 90:
+            spot = (bx2 + 0.635, y, "left")
+        else:
+            spot = (bx1 - 0.635, y, "right")
+        part.fields = [
+            ("Reference", part.ref, x, y, "center", True),
+            ("Value", kind, spot[0], spot[1], spot[2], not show),
+        ]
+        self.center_fields(part)
+        return part
+
+    def gnd(self, x: float, y: float, rot: int = 0) -> Part:
+        return self.power("GND", x, y, rot)
+
+    def wire(self, *pts: tuple[float, float]) -> None:
+        for (x1, y1), (x2, y2) in zip(pts, pts[1:]):
+            if abs(x1 - x2) > 1e-6 and abs(y1 - y2) > 1e-6:
+                raise ValueError(f"fio diagonal em {self.filename}: {(x1, y1)} -> {(x2, y2)}")
+            if key(x1, y1) == key(x2, y2):
+                continue
+            self.segments.append((round(x1, 3), round(y1, 3), round(x2, 3), round(y2, 3)))
+
+    def node(self, x: float, y: float) -> tuple[float, float]:
+        self.nodes.add(key(x, y))
+        return (x, y)
+
+    def label(self, name: str, x: float, y: float, side: str, shape: str = "bidirectional") -> None:
+        angle = {"right": 0, "left": 180, "up": 90, "down": 270}[side]
+        self.labels.append((name, round(x, 3), round(y, 3), angle, shape))
+
+    def nc(self, x: float, y: float) -> None:
+        self.noconn.append(key(x, y))
+
+    def text(self, x: float, y: float, text: str, size: float = 1.27, bold: bool = False,
+             color: tuple[int, int, int] | None = None, justify: str = "left top") -> None:
+        self.texts.append(Text(x, y, text, size, bold, color, justify))
+
+    def confirm(self, x: float, y: float, text: str, justify: str = "left top") -> None:
+        self.text(x, y, "A CONFIRMAR: " + text, 1.27, True, RED, justify)
+
+    def rect(self, x1: float, y1: float, x2: float, y2: float) -> None:
+        self.rects.append((x1, y1, x2, y2))
+
+    def header(self, subtitle: str) -> None:
+        self.text(15.24, 15.24, self.title, 3.0, True)
+        self.text(15.24, 21.59, subtitle, 1.5, False, GRAY)
+
+    def split_at_nodes(self) -> None:
+        changed = True
+        while changed:
+            changed = False
+            out = []
+            for seg in self.segments:
+                cut = next((pt for pt in self.nodes if on_interior(seg, *pt)), None)
+                if cut:
+                    out.append((seg[0], seg[1], cut[0], cut[1]))
+                    out.append((cut[0], cut[1], seg[2], seg[3]))
+                    changed = True
+                else:
+                    out.append(seg)
+            self.segments = out
+
+    def connection_counts(self) -> dict[tuple[float, float], int]:
+        counts: dict[tuple[float, float], int] = {}
+        for x1, y1, x2, y2 in self.segments:
+            for point in (key(x1, y1), key(x2, y2)):
+                counts[point] = counts.get(point, 0) + 1
+        for part in self.parts:
+            for xy in part.pins.values():
+                k = key(*xy)
+                if k in counts:
+                    counts[k] += 1
+        for _name, x, y, _a, _s in self.labels:
+            k = key(x, y)
+            if k in counts:
+                counts[k] += 1
+        return counts
+
+    def render(self, root_uuid: str) -> str:
+        self.split_at_nodes()
+        counts = self.connection_counts()
+        junctions = sorted(point for point, count in counts.items() if count >= 3)
+        path = f"/{root_uuid}/{self.sheet_uuid}"
+        used = sorted({p.name for p in self.parts})
+        out = [
+            "(kicad_sch",
+            "\t(version 20231120)",
+            '\t(generator "ecu-techgears")',
+            '\t(generator_version "8.0")',
+            f'\t(uuid "{self.file_uuid}")',
+            f'\t(paper "{self.paper}")',
+            title_block(self.title),
+            "\t(lib_symbols\n" + "\n".join(LIB.embedded(n) for n in used) + "\n\t)",
+        ]
+        out += [junction(x, y) for x, y in junctions]
+        out += [f'\t(no_connect (at {num(x)} {num(y)}) (uuid "{uid()}"))' for x, y in self.noconn]
+        for x1, y1, x2, y2 in self.segments:
+            out.append(
+                f"\t(wire (pts (xy {num(x1)} {num(y1)}) (xy {num(x2)} {num(y2)}))"
+                f' (stroke (width 0) (type default)) (uuid "{uid()}"))'
+            )
+        for x1, y1, x2, y2 in self.rects:
+            out.append(
+                f"\t(rectangle (start {num(x1)} {num(y1)}) (end {num(x2)} {num(y2)})"
+                f' (stroke (width 0.254) (type dash) (color 90 90 90 1)) (fill (type none)) (uuid "{uid()}"))'
+            )
+        out += [text_item(t) for t in self.texts]
+        for name, x, y, angle, shape in self.labels:
+            justify = "right" if angle in (180, 270) else "left"
+            out.append(
+                f'\t(global_label "{esc(name)}" (shape {shape}) (at {num(x)} {num(y)} {angle})'
+                f" (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify {justify}))"
+                f' (uuid "{uid()}")\n'
+                f'\t\t(property "Intersheetrefs" "${{INTERSHEET_REFS}}" (at {num(x)} {num(y)} 0)'
+                " (effects (font (size 1.27 1.27)) (hide yes))))"
+            )
+        out += [symbol_item(part, path) for part in self.parts]
+        out.append(")")
+        return "\n".join(out) + "\n"
+
+
+def on_interior(seg: tuple[float, float, float, float], px: float, py: float) -> bool:
+    x1, y1, x2, y2 = seg
+    eps = 1e-3
+    if abs(x1 - x2) < eps:
+        return abs(px - x1) < eps and min(y1, y2) + eps < py < max(y1, y2) - eps
+    return abs(py - y1) < eps and min(x1, x2) + eps < px < max(x1, x2) - eps
+
+
+def junction(x: float, y: float) -> str:
+    return f'\t(junction (at {num(x)} {num(y)}) (diameter 0) (color 0 0 0 0) (uuid "{uid()}"))'
+
+
+def font(size: float, bold: bool = False, color: tuple[int, int, int] | None = None) -> str:
+    extra = " (bold yes)" if bold else ""
+    if color:
+        extra += f" (color {color[0]} {color[1]} {color[2]} 1)"
+    return f"(font (size {num(size)} {num(size)}){extra})"
+
+
+def text_item(t: Text) -> str:
+    return (
+        f'\t(text "{esc(t.text)}" (exclude_from_sim no) (at {num(t.x)} {num(t.y)} 0)'
+        f' (effects {font(t.size, t.bold, t.color)} (justify {t.justify})) (uuid "{uid()}"))'
+    )
+
+
+def title_block(title: str) -> str:
+    return (
+        "\t(title_block\n"
+        f'\t\t(title "{esc(title)}")\n'
+        f'\t\t(date "{DATE}")\n'
+        f'\t\t(rev "{REV}")\n'
+        '\t\t(company "TechGears Inteli: ECU programável do Honda Fit 1.5 EX 2006")\n'
+        '\t\t(comment 1 "Ligações: PR #202 e docs/docs/fatos.md (02/12/2026 22:20)")\n'
+        '\t\t(comment 2 "Texto em vermelho: A CONFIRMAR no carro ou na peça")\n'
+        '\t\t(comment 3 "Gerado por hardware/kicad/ecu-techgears/gerar_esquematico.py")\n'
+        "\t)"
+    )
+
+
+def symbol_item(part: Part, path: str) -> str:
+    mirror = " (mirror y)" if part.mirror else ""
+    bom = "yes" if part.in_bom else "no"
+    lines = [
+        f'\t(symbol (lib_id "{LIB_NICK}:{part.name}") (at {num(part.x)} {num(part.y)} {part.rot}){mirror} (unit 1)',
+        f"\t\t(exclude_from_sim no) (in_bom {bom}) (on_board {bom}) (dnp no)",
+        f'\t\t(uuid "{part.uuid}")',
+    ]
+    angle = 90 if part.rot in (90, 270) else 0
+    for name, value, fx, fy, justify, hidden in part.fields:
+        just = "" if justify == "center" else f" (justify {justify})"
+        hide = " (hide yes)" if hidden else ""
+        lines.append(
+            f'\t\t(property "{name}" "{esc(value)}" (at {num(fx)} {num(fy)} {angle})'
+            f" (effects (font (size 1.27 1.27)){just}{hide}))"
+        )
+    for extra in ("Footprint", "Datasheet"):
+        lines.append(
+            f'\t\t(property "{extra}" "" (at {num(part.x)} {num(part.y)} 0)'
+            " (effects (font (size 1.27 1.27)) (hide yes)))"
+        )
+    lines += [f'\t\t(pin "{number}" (uuid "{uid()}"))' for number in LIB.defs[part.name].pins]
+    lines.append(f'\t\t(instances (project "{PROJECT}" (path "{path}" (reference "{part.ref}") (unit 1)))))')
+    return "\n".join(lines)
+
+
+# ---------------------------------------------------------------- blocos repetidos
+
+
+def resistor_h(sh: Sheet, value: str, x: float, y: float, fields: str = "split") -> Part:
+    """Resistor deitado com o pino 1 em (x, y) e o pino 2 7,62 mm à direita."""
+    return sh.part("R", "R", value, rot=90, anchor=("1", x, y), fields=fields)
+
+
+def resistor_v(sh: Sheet, value: str, x: float, y: float, fields: str = "right") -> Part:
+    """Resistor em pé com o pino 1 em (x, y) e o pino 2 7,62 mm abaixo."""
+    return sh.part("R", "R", value, rot=0, anchor=("1", x, y), fields=fields)
+
+
+def clamp_down(sh: Sheet, name: str, value: str, x: float, y: float, gnd_y: float, fields: str = "right") -> Part:
+    """Diodo em pé, catodo em (x, y) e anodo para o GND."""
+    diode = sh.part(name, "D", value, rot=270, anchor=("1", x, y), fields=fields)
+    sh.wire(diode.p("2"), (x, gnd_y))
+    sh.gnd(x, gnd_y)
+    return diode
+
+
+def low_side(sh: Sheet, x0: float, y: float, gpio: str, out: str, fly: str = "+12V_IGP") -> None:
+    """GPIO -> 100 R -> gate do IRLZ44N, pull-down de 10k, dreno na saída e 1N4007 no pico."""
+    gnd_y = y + 12.7
+    sh.label(gpio, x0, y, "left", "input")
+    r_gate = resistor_h(sh, "100", x0 + 7.62, y)
+    sh.wire((x0, y), r_gate.p("1"))
+    gate = sh.node(x0 + 22.86, y)
+    sh.wire(r_gate.p("2"), gate)
+    pull = resistor_v(sh, "10k", gate[0], gate[1])
+    sh.wire(pull.p("2"), (gate[0], gnd_y))
+    sh.gnd(gate[0], gnd_y)
+    fet = sh.part("IRLZ44N", "Q", "IRLZ44N", at=(x0 + 38.1, y), fields="right")
+    sh.wire(gate, fet.p("1"))
+    sh.wire(fet.p("3"), (fet.p("3")[0], gnd_y))
+    sh.gnd(fet.p("3")[0], gnd_y)
+    drain_top = (fet.p("2")[0], y - 10.16)
+    sh.wire(fet.p("2"), drain_top)
+    out_end = (x0 + 66.04, y - 10.16)
+    node = sh.node(x0 + 50.8, y - 10.16)
+    sh.wire(drain_top, node, out_end)
+    diode = sh.part("D", "D", "1N4007", rot=270, anchor=("2", node[0], node[1]), fields="left")
+    sh.wire(diode.p("1"), (node[0], y - 20.32), (x0 + 55.88, y - 20.32))
+    sh.label(fly, x0 + 55.88, y - 20.32, "right", "input")
+    sh.label(out, *out_end, "right", "output")
+
+
+# ---------------------------------------------------------------- folhas
+
+
+def build_power() -> Sheet:
+    sh = Sheet("alimentacao.kicad_sch", "Folha 2: Alimentação e proteção", 2)
+    sh.header("12 V pós-chave do Fit (IG1, E9) -> fusível -> diodo série -> 12 V protegido -> dois módulos buck de 5 V")
+
+    y = 55.88
+    sh.text(25.4, 33.02, "Entrada 12 V e proteção", 1.5, True)
+    sh.label("+12V_IG1", 30.48, y, "left", "input")
+    fuse = sh.part("Fuse", "F", "5A", rot=90, anchor=("1", 40.64, y), fields="split")
+    sh.wire((30.48, y), fuse.p("1"))
+    d_rev = sh.part("D_Schottky", "D", "1N5822", rot=180, anchor=("2", 58.42, y), fields="split")
+    sh.wire(fuse.p("2"), d_rev.p("2"))
+    rail = [sh.node(x, y) for x in (78.74, 96.52, 114.3, 132.08)]
+    sh.wire(d_rev.p("1"), *rail, (147.32, y), (147.32, 48.26))
+    sh.power("+12V", 147.32, 48.26)
+    for x in (78.74, 96.52):
+        cap = sh.part("C_Polarized", "C", "2200uF 35V", anchor=("1", x, y), fields="right")
+        sh.wire(cap.p("2"), (x, y + 12.7))
+        sh.gnd(x, y + 12.7)
+    tvs = sh.part("D_TVS", "D", "P6KE24CA", rot=270, anchor=("1", 114.3, y), fields="right")
+    sh.wire(tvs.p("2"), (114.3, y + 12.7))
+    sh.gnd(114.3, y + 12.7)
+    sh.power("PWR_FLAG", 132.08, y)
+
+    sh.text(20.32, 76.2, "GND do chicote", 1.27, False, GRAY)
+    sh.wire((30.48, 81.28), (30.48, 86.36))
+    sh.power("PWR_FLAG", 30.48, 81.28)
+    sh.gnd(30.48, 86.36)
+
+    def buck(cy: float, title: str, out_net: str, fused: bool) -> None:
+        cx = 99.06
+        sh.rect(63.5, cy - 22.86, 200.66, cy + 22.86)
+        sh.text(66.04, cy - 20.32, title, 1.27, True, BLUE)
+        reg = sh.part("LM2576HVT-5", "U", "LM2576HV", at=(cx, cy), fields="top")
+        vin, onoff, gnd, out, fb = (reg.p(n) for n in ("1", "5", "3", "2", "4"))
+        sh.wire(vin, (76.2, vin[1]), (76.2, cy - 10.16))
+        sh.power("+12V", 76.2, cy - 10.16)
+        sh.wire(onoff, (78.74, onoff[1]), (78.74, cy + 15.24))
+        sh.gnd(78.74, cy + 15.24)
+        sh.wire(gnd, (cx, cy + 15.24))
+        sh.gnd(cx, cy + 15.24)
+        sw = sh.node(124.46, out[1])
+        sh.wire(out, sw)
+        clamp_down(sh, "D_Schottky", "1N5822", sw[0], sw[1], cy + 15.24, fields="right")
+        ind = sh.part("L", "L", "100uH", rot=90, anchor=("1", 137.16, out[1]), fields="split")
+        sh.wire(sw, ind.p("1"))
+        vnode = sh.node(154.94, out[1])
+        sh.wire(ind.p("2"), vnode)
+        cap = sh.part("C_Polarized", "C", "100uF", anchor=("1", vnode[0], vnode[1]), fields="right")
+        sh.wire(cap.p("2"), (vnode[0], cy + 15.24))
+        sh.gnd(vnode[0], cy + 15.24)
+        fbn = sh.node(167.64, out[1])
+        sh.wire(fb, (167.64, fb[1]), fbn)
+        sh.wire(vnode, fbn)
+        if fused:
+            fz = sh.part("Fuse", "F", "0.5A", rot=90, anchor=("1", 175.26, out[1]), fields="split")
+            sh.wire(fbn, fz.p("1"))
+            sh.wire(fz.p("2"), (187.96, out[1]))
+            sh.label(out_net, 187.96, out[1], "right", "output")
+        else:
+            flag = sh.node(175.26, out[1])
+            sh.wire(fbn, flag, (187.96, out[1]), (187.96, cy - 7.62))
+            sh.power("PWR_FLAG", flag[0], flag[1])
+            sh.power("+5V", 187.96, cy - 7.62)
+
+    buck(119.38, "U201: módulo buck MakerHero LM2576HV, 5 a 60 V -> +5V (DevKit e 74HCT244)", "+5V", False)
+    buck(172.72, "U202: segundo módulo, +5V_SENS só para MAP e TPS (fusível 0,5 A)", "+5V_SENS", True)
+    sh.confirm(66.04, 200.66, "valores do módulo MakerHero. L, diodo e capacitor de saída vêm montados no módulo;\n100 uH e 100 uF são o exemplo do datasheet. Se o módulo for a versão ajustável\n(trimpot), regular 5,0 V antes de ligar.")
+
+    notes = (
+        "Como funciona\n"
+        "- F201 (5 A) protege a régua; D201 1N5822 em série bloqueia bateria invertida.\n"
+        "- D202 P6KE24CA (TVS bidirecional) corta pico de load dump.\n"
+        "- C201 e C202 (2200 uF 35 V) seguram a queda de tensão na partida.\n"
+        "- O +12V protegido alimenta só os dois buck e o relé do VTEC.\n"
+        "  Bico, bobina e IACV pegam 12 V dos fusíveis e relés do próprio carro.\n"
+        "- +5V: DevKitC (que gera o próprio 3,3 V) e 74HCT244.\n"
+        "- +5V_SENS: separado, com fusível de 0,5 A, para MAP e TPS\n"
+        "  (no lugar do VCC1 A21 e VCC2 A20 da central Honda).\n"
+        "\n"
+        "Correntes previstas (fatos.md, 29/11/2026)\n"
+        "- ESP + reguladores < 1 A; solenoide do VTEC ~1 A em 14 V.\n"
+        "- Total ~2 A: o fusível de 5 A tem folga."
+    )
+    sh.text(218.44, 38.1, notes, 1.27)
+    return sh
+
+
+ESP_USED_J1 = {
+    4: ("CLT_IN", "input"), 5: ("IAT_IN", "input"), 6: ("WB_IN", "input"), 7: ("CKP_IN", "input"),
+    8: ("IACV_GPIO", "output"), 9: ("NEP_GPIO", "output"), 10: ("PUMP_GPIO", "output"),
+    11: ("VTEC_GPIO", "output"), 12: ("CMP_IN", "input"),
+    15: ("INJ1_GPIO", "output"), 16: ("INJ2_GPIO", "output"), 17: ("INJ3_GPIO", "output"),
+    18: ("INJ4_GPIO", "output"), 19: ("IGN1_GPIO", "output"), 20: ("IGN2_GPIO", "output"),
+}
+ESP_FREE_J1 = {3: "RST (botão EN da placa)", 13: "GPIO3: strapping (JTAG)", 14: "GPIO46: strapping (boot)"}
+ESP_USED_J3 = {
+    4: ("MAP_IN", "input"), 5: ("TPS_IN", "input"), 6: ("UART_RX", "input"), 7: ("UART_TX", "output"),
+    8: ("FAN_GPIO", "output"), 10: ("OE_COILS", "output"), 17: ("IGN4_GPIO", "output"),
+    18: ("IGN3_GPIO", "output"),
+}
+ESP_FREE_J3 = {
+    2: "UART0 TX: gravação e log", 3: "UART0 RX: gravação e log", 9: "GPIO39: livre (só saída lenta)",
+    11: "GPIO37: livre se N8R2", 12: "GPIO36: livre se N8R2", 13: "GPIO35: livre se N8R2",
+    14: "GPIO0: strapping (boot)", 15: "GPIO45: strapping (VDD_SPI)", 16: "GPIO48: LED RGB na v1.0",
+    19: "GPIO20: USB D+", 20: "GPIO19: USB D-",
+}
+
+
+def build_mcu() -> Sheet:
+    sh = Sheet("esp32-s3.kicad_sch", "Folha 3: ESP32-S3 DevKitC-1 N8R2 (ESP do motor)", 3)
+    sh.header("Headers J1 e J3 na ordem física da placa. Cada GPIO usado leva o nome da net; os livres levam X e o motivo")
+    cx, cy = 182.88, 134.62
+    esp = sh.part("ESP32-S3-DevKitC-1", "U", "ESP32-S3-DevKitC-1 N8R2", at=(cx, cy), fields="none")
+    esp.fields = [
+        ("Reference", esp.ref, cx, esp.body[1] - 3.81, "center", False),
+        ("Value", "ESP32-S3-DevKitC-1 N8R2", cx, esp.body[1] - 1.524, "center", False),
+    ]
+    stub = 7.62
+    for index in range(1, 23):
+        px, py = esp.p(f"J1.{index}")
+        if index in ESP_USED_J1:
+            net, shape = ESP_USED_J1[index]
+            sh.wire((px, py), (px - stub, py))
+            sh.label(net, px - stub, py, "left", shape)
+        elif index in ESP_FREE_J1:
+            sh.nc(px, py)
+            sh.text(px - 2.54, py, ESP_FREE_J1[index], 1.27, False, GRAY, "right")
+    for index in range(1, 23):
+        px, py = esp.p(f"J3.{index}")
+        if index in ESP_USED_J3:
+            net, shape = ESP_USED_J3[index]
+            sh.wire((px, py), (px + stub, py))
+            sh.label(net, px + stub, py, "right", shape)
+        elif index in ESP_FREE_J3:
+            sh.nc(px, py)
+            sh.text(px + 2.54, py, ESP_FREE_J3[index], 1.27, False, GRAY, "left")
+    p1, p2 = esp.p("J1.1"), esp.p("J1.2")
+    bx = p1[0] - 5.08
+    n1 = sh.node(bx, p1[1])
+    sh.wire(p2, (bx, p2[1]), n1)
+    sh.wire(p1, n1, (bx, p1[1] - 7.62))
+    sh.power("+3V3", bx, p1[1] - 7.62)
+    p21, p22 = esp.p("J1.21"), esp.p("J1.22")
+    sh.wire(p21, (p21[0] - 30.48, p21[1]), (p21[0] - 30.48, p21[1] - 7.62))
+    sh.power("+5V", p21[0] - 30.48, p21[1] - 7.62)
+    sh.wire(p22, (p22[0] - 5.08, p22[1]), (p22[0] - 5.08, p22[1] + 7.62))
+    sh.gnd(p22[0] - 5.08, p22[1] + 7.62)
+    g1 = esp.p("J3.1")
+    sh.wire(g1, (g1[0] + 7.62, g1[1]))
+    sh.gnd(g1[0] + 7.62, g1[1], rot=90)
+    g21, g22 = esp.p("J3.21"), esp.p("J3.22")
+    n22 = sh.node(g22[0] + 5.08, g22[1])
+    sh.wire(g21, (g21[0] + 5.08, g21[1]), n22)
+    sh.wire(g22, n22, (n22[0], n22[1] + 7.62))
+    sh.gnd(n22[0], n22[1] + 7.62)
+
+    sh.confirm(cx - 17.78, esp.body[3] + 12.7, "GPIO38 (/OE) é o LED RGB na DevKitC v1.1.\nConferir a serigrafia; se for, o /OE passa para o GPIO48.")
+    notes = (
+        "Mapa de 23 GPIO (pinout-s3-n8r2.md, 02/12/2026 22:20)\n"
+        "- Analógicas, todas no ADC1: MAP 1, TPS 2, CLT 4, IAT 5, WB 6.\n"
+        "- CKP 7 e CMP 8 (captura MCPWM ou interrupção).\n"
+        "- Bicos 9 a 12. Bobinas 13, 14, 21 e 47. /OE das bobinas 38.\n"
+        "- IACV 15 (PWM), NEP 16, bomba 17, VTEC 18, ventoinha 40.\n"
+        "- UART1 da tela: TX 41 e RX 42. Só TX, RX e GND, em 3,3 V.\n"
+        "\n"
+        "Regras do pino\n"
+        "- O GPIO trabalha em 3,3 V; o ADC só é preciso até ~2,8 V.\n"
+        "- Glitch no boot: 1 a 17 baixo (desligado), 18 alto por 60 us,\n"
+        "  por isso o 18 vai no relé do VTEC e não em bico ou bobina.\n"
+        "- Todo gate e toda entrada do 74HCT244 têm pull-down de 10k\n"
+        "  nas folhas das saídas.\n"
+        "- A placa recebe +5V do buck U201 e gera o próprio 3,3 V."
+    )
+    sh.text(274.32, 38.1, notes, 1.27)
+    sh.confirm(274.32, 99.06, "a placa comprada é clone. Ler N8R2 na lata do módulo;\nse vier R8 (PSRAM octal), 35 a 37 deixam de ser livres\n(o mapa não usa esses pinos).")
+    sh.confirm(274.32, 114.3, "numeração J1/J3 do user guide DevKitC-1 v1.1;\nconferir na placa recebida.")
+    return sh
+
+
+def build_analog() -> Sheet:
+    sh = Sheet("analogicas.kicad_sch", "Folha 4: Entradas analógicas", 4)
+    sh.header("Sensores de 0 a 5 V passam por divisor; termistores levam pull-up em 3,3 V. Zener de 3,3 V em todo nó do ADC")
+    channels = [
+        ("MAP_SIG", "MAP_IN", False, "MAP, 0 a 5 V. GPIO1 (ADC1_CH0).", "pino Honda do sinal do MAP\n(A19 na tabela do manual)."),
+        ("TPS_SIG", "TPS_IN", False, "TPS, 0 a 5 V. GPIO2 (ADC1_CH1).", "pino Honda do sinal do TPS\n(A15 na tabela do manual)."),
+        ("WB_SIG", "WB_IN", False, "Wideband 0 a 5 V do kit RT LSU 4.9.\nNão passa pelo plugue Honda. GPIO6 (ADC1_CH5).", None),
+        ("CLT_IN", "CLT_IN", True, "CLT, termistor ECT no B8. GPIO4 (ADC1_CH3).\nO mesmo nó vai ao conector e ao GPIO.", None),
+        ("IAT_IN", "IAT_IN", True, "IAT, termistor no B17. GPIO5 (ADC1_CH4).\nO mesmo nó vai ao conector e ao GPIO.", None),
+    ]
+    x_in, x_r, x_node, x_z, x_out = 50.8, 60.96, 83.82, 99.06, 121.92
+    for index, (sig, adc, thermistor, caption, unsure) in enumerate(channels):
+        y = 50.8 + index * 40.64
+        gnd_y = y + 12.7
+        sh.label(sig, x_in, y, "left", "input")
+        node = sh.node(x_node, y)
+        if thermistor:
+            sh.wire((x_in, y), node)
+            pull = sh.part("R", "R", "10k", rot=0, anchor=("2", node[0], node[1]), fields="right")
+            sh.wire(pull.p("1"), (node[0], y - 10.16))
+            sh.power("+3V3", node[0], y - 10.16)
+        else:
+            series = resistor_h(sh, "10k", x_r, y)
+            sh.wire((x_in, y), series.p("1"))
+            sh.wire(series.p("2"), node)
+            shunt = resistor_v(sh, "10k", node[0], node[1])
+            sh.wire(shunt.p("2"), (node[0], gnd_y))
+            sh.gnd(node[0], gnd_y)
+        zn = sh.node(x_z, y)
+        sh.wire(node, zn, (x_out, y))
+        clamp_down(sh, "D_Zener", "1N4728", zn[0], zn[1], gnd_y)
+        sh.label(adc, x_out, y, "right", "output")
+        sh.text(152.4, y - 2.54, caption, 1.27)
+        if unsure:
+            sh.confirm(152.4, y + 3.81, unsure)
+    notes = (
+        "Como funciona\n"
+        "- MAP, TPS e wideband: 10k em série e 10k para o GND.\n"
+        "  5 V no sensor viram 2,5 V no ADC, abaixo do teto de ~2,8 V do ADC1.\n"
+        "- CLT e IAT: o termistor fica no carro; o pull-up de 10k vai em 3,3 V\n"
+        "  e não há segundo divisor (fatos.md, 25/11/2026).\n"
+        "- O zener 1N4728 (3,3 V) segura pico acima de 3,3 V no pino.\n"
+        "- MAP e TPS são alimentados por +5V_SENS (folha 2) e voltam\n"
+        "  pelas massas SG1 e SG2 (folha 9)."
+    )
+    sh.text(254.0, 38.1, notes, 1.27)
+    return sh
+
+
+def build_ckp() -> Sheet:
+    sh = Sheet("ckp-cmp.kicad_sch", "Folha 5: CKP e CMP (giro e fase)", 5)
+    sh.header("Sensores Hall de 3 fios, saída em coletor aberto: pull-up em 3,3 V, zener e filtro RC antes do GPIO")
+    for y, sig, adc, caption in (
+        (66.04, "CKP_SIG", "CKP_IN", "CKP (virabrequim): A7, fio azul. GPIO7.\nConector 3P do sensor: 1 = 12 V (IGP), 2 = sinal, 3 = massa."),
+        (132.08, "CMP_SIG", "CMP_IN", "CMP/TDC (comando): A26, fio verde. GPIO8.\nConector 3P do sensor: 1 = sinal, 2 = massa, 3 = 12 V (IGP)."),
+    ):
+        gnd_y = y + 12.7
+        sh.label(sig, 50.8, y, "left", "input")
+        series = resistor_h(sh, "1k", 60.96, y)
+        sh.wire((50.8, y), series.p("1"))
+        node = sh.node(83.82, y)
+        sh.wire(series.p("2"), node)
+        pull = sh.part("R", "R", "10k", rot=0, anchor=("2", node[0], node[1]), fields="right")
+        sh.wire(pull.p("1"), (node[0], y - 10.16))
+        sh.power("+3V3", node[0], y - 10.16)
+        zn = sh.node(99.06, y)
+        cn = sh.node(116.84, y)
+        sh.wire(node, zn, cn, (137.16, y))
+        clamp_down(sh, "D_Zener", "1N4728", zn[0], zn[1], gnd_y)
+        cap = sh.part("C", "C", "10nF", anchor=("1", cn[0], cn[1]), fields="right")
+        sh.wire(cap.p("2"), (cn[0], gnd_y))
+        sh.gnd(cn[0], gnd_y)
+        sh.label(adc, 137.16, y, "right", "output")
+        sh.text(167.64, y - 2.54, caption, 1.27)
+        sh.confirm(167.64, y + 5.08, "filtro de 1k e 10 nF (corte ~16 kHz) e a\namplitude do pulso com o sensor ligado.")
+    notes = (
+        "Como funciona\n"
+        "- A central Honda põe um pull-up de 5 V no A7 e no A26. A nossa põe\n"
+        "  10k em 3,3 V, para o pino do ESP nunca ver 5 V.\n"
+        "- 1k em série e zener de 3,3 V protegem o GPIO; 10 nF filtra ruído.\n"
+        "- Os 12 V do sensor vêm do relé principal 1 do carro (IGP), não daqui.\n"
+        "- Não entra condicionador VR (MAX9926): os sensores são Hall de 3 fios.\n"
+        "- Roda fônica: 12+1 no firmware, fácil de trocar (fatos.md, 29/11)."
+    )
+    sh.text(254.0, 38.1, notes, 1.27)
+    return sh
+
+
+def build_injectors() -> Sheet:
+    sh = Sheet("bicos.kicad_sch", "Folha 6: Injeção (4 bicos)", 6)
+    sh.header("Quatro canais iguais: GPIO -> 100 R -> IRLZ44N em low-side. Pull-down de 10k no gate e 1N4007 contra o pico do bico")
+    for index in range(4):
+        y = 63.5 + index * 48.26
+        low_side(sh, 50.8, y, f"INJ{index + 1}_GPIO", f"INJ{index + 1}")
+        sh.text(152.4, y - 12.7, f"Bico {index + 1}: GPIO{9 + index}", 1.27, True)
+        sh.confirm(152.4, y - 8.89, f"pino Honda do bico {index + 1} (B{5 - index} na tabela do manual).")
+    notes = (
+        "Como funciona\n"
+        "- O GPIO liga o MOSFET; o MOSFET aterra o bico, que já recebe\n"
+        "  12 V (+12V_IGP) do relé principal 1 do carro.\n"
+        "- 100 R limita a corrente do gate; 10k segura o gate em 0 V\n"
+        "  enquanto o ESP liga (o bico não abre no boot).\n"
+        "- O 1N4007 devolve o pico do bico ao +12V_IGP.\n"
+        "- Bico Honda de alta impedância, 10 a 13 Ohm (manual): ~1 A.\n"
+        "- O IRLZ44N tem Rds(on) especificado em 4 a 5 V; em 3,3 V\n"
+        "  serve para ~1 A, mas medir o aquecimento na mesa."
+    )
+    sh.text(254.0, 38.1, notes, 1.27)
+    sh.confirm(254.0, 96.52, "ohms do bico no carro (manual: 10 a 13 Ohm).")
+    return sh
+
+
+def build_coils() -> Sheet:
+    sh = Sheet("bobinas.kicad_sch", "Folha 7: Ignição (4 bobinas com ignitor)", 7)
+    sh.header("74HCT244 converte 3,3 V em pulso de 5 V. /OE no GPIO 38 com pull-up: as bobinas nascem desligadas")
+    cx, cy = 213.36, 139.7
+    ic = sh.part("74HCT244", "U", "74HCT244", at=(cx, cy), fields="none")
+    vcc = ic.p("20")
+    ic.fields = [
+        ("Reference", ic.ref, vcc[0] + 2.54, ic.body[1] - 3.81, "left", False),
+        ("Value", "74HCT244", vcc[0] + 2.54, ic.body[1] - 1.524, "left", False),
+    ]
+    sh.wire(vcc, (vcc[0], vcc[1] - 5.08))
+    sh.power("+5V", vcc[0], vcc[1] - 5.08)
+    gnd = ic.p("10")
+    sh.wire(gnd, (gnd[0], gnd[1] + 5.08))
+    sh.gnd(gnd[0], gnd[1] + 5.08)
+
+    inputs = ("2", "4", "6", "8")
+    outputs = ("18", "16", "14", "12")
+    for index in range(4):
+        row = 50.8 + index * 17.78
+        pin = ic.p(inputs[index])
+        bend = 195.58 - index * 5.08
+        sh.label(f"IGN{index + 1}_GPIO", 132.08, row, "left", "input")
+        node = sh.node(154.94, row)
+        sh.wire((132.08, row), node, (bend, row), (bend, pin[1]), pin)
+        pull = resistor_v(sh, "10k", node[0], node[1])
+        sh.wire(pull.p("2"), (node[0], row + 10.16))
+        sh.gnd(node[0], row + 10.16)
+        out = ic.p(outputs[index])
+        orow = 104.14 + index * 7.62
+        obend = 231.14 + index * 5.08
+        sh.wire(out, (obend, out[1]), (obend, orow), (264.16, orow))
+        sh.label(f"IGN{index + 1}", 264.16, orow, "right", "output")
+    sh.text(110.49, 40.64, "Entradas: uma por GPIO, cada uma com pull-down de 10k", 1.27, True)
+    a_pins = [ic.p(n) for n in ("17", "15", "13", "11")]
+    bus_x = 198.12
+    for index, (px, py) in enumerate(a_pins):
+        if 0 < index < 3:
+            sh.node(bus_x, py)
+        sh.wire((px, py), (bus_x, py))
+    sh.wire((bus_x, a_pins[0][1]), (bus_x, a_pins[-1][1]))
+    sh.gnd(bus_x, a_pins[-1][1])
+    for number in ("3", "5", "7", "9"):
+        sh.nc(*ic.p(number))
+    oe2 = ic.p("19")
+    sh.wire(oe2, (195.58, oe2[1]), (195.58, oe2[1] + 7.62), (187.96, oe2[1] + 7.62))
+    sh.power("+5V", 187.96, oe2[1] + 7.62)
+    sh.text(149.86, 170.18, "Metade B sem uso: entradas no GND,\n/2OE em +5V, saídas 2Y sem ligação.", 1.27, False, GRAY)
+    oe1 = ic.p("1")
+    pnode = sh.node(172.72, oe1[1])
+    sh.wire(oe1, pnode, (147.32, oe1[1]))
+    pull = sh.part("R", "R", "10k", rot=0, anchor=("2", pnode[0], pnode[1]), fields="left")
+    sh.wire(pull.p("1"), (pnode[0], pull.p("1")[1] - 2.54))
+    sh.power("+5V", pnode[0], pull.p("1")[1] - 2.54)
+    sh.label("OE_COILS", 147.32, oe1[1], "left", "input")
+
+    notes = (
+        "Como funciona\n"
+        "- 74HCT244 (não 74HC244): enxerga 3,3 V como nível alto e entrega\n"
+        "  pulso de 5 V ao ignitor dentro de cada bobina, como a FuelTech.\n"
+        "- /1OE é a chave geral das quatro bobinas. O pull-up de 10k deixa\n"
+        "  as saídas em alta impedância no boot; o firmware só baixa o\n"
+        "  GPIO 38 depois de sincronizar o giro (02/12/2026 22:20).\n"
+        "- Os pull-downs nas entradas seguram cada canal em 0 V quando o\n"
+        "  /OE for habilitado antes do firmware assumir os pinos.\n"
+        "- IGN1 a IGN4 vão aos pinos A30, A29, A28 e A27 (IGPLS1 a 4).\n"
+        "  Ordem de ignição 1-3-4-2.\n"
+        "- O 12 V e a massa da bobina vêm do carro (fusível 24 e G101).\n"
+        "- Recomendado: 100 nF entre VCC e GND do 74HCT244, junto ao CI\n"
+        "  (não está na lista de compras)."
+    )
+    sh.text(284.48, 38.1, notes, 1.27)
+    sh.confirm(284.48, 106.68, "tensão do pulso que a bobina aceita\n(o manual Honda não imprime; 5 V é o padrão FuelTech).")
+    return sh
+
+
+def build_relays() -> Sheet:
+    sh = Sheet("reles.kicad_sch", "Folha 8: Relés e saídas auxiliares", 8)
+    sh.header("Relé principal (MRLY), bomba, ventoinha, IACV, conta-giros (NEP) e VTEC")
+
+    def caption(x: float, y: float, title: str, body: str, unsure: str | None = None) -> None:
+        sh.text(x, y, title, 1.27, True)
+        sh.text(x, y + 2.54, body, 1.27)
+        if unsure:
+            sh.confirm(x, y + 2.54 + 2.54 * (body.count("\n") + 1), unsure)
+
+    x0, y = 45.72, 68.58
+    sh.label("+12V_IG1", x0, y, "left", "input")
+    rb = resistor_h(sh, "1k", x0 + 7.62, y)
+    sh.wire((x0, y), rb.p("1"))
+    q = sh.part("Q_NPN_BCE", "Q", "NPN", at=(x0 + 33.02, y), fields="right")
+    sh.wire(rb.p("2"), q.p("1"))
+    sh.wire(q.p("3"), (q.p("3")[0], y + 12.7))
+    sh.gnd(q.p("3")[0], y + 12.7)
+    sh.wire(q.p("2"), (q.p("2")[0], y - 10.16), (x0 + 66.04, y - 10.16))
+    sh.label("MRLY", x0 + 66.04, y - 10.16, "right", "output")
+    caption(x0 - 20.32, y + 20.32, "Relé principal 1: MRLY (E7)",
+            "Aterra a bobina do relé principal 1 assim que a chave liga.\nNão usa GPIO: o relé alimenta bicos, IACV e sensores.",
+            "tipo do transistor e valor de 1k.")
+
+    slots = [
+        (45.72, 137.16, "PUMP_GPIO", "PUMP", "Bomba: FPR (E10)", "GPIO17. Aterra o relé 2 do carro. Prime de 2 s ao ligar.", None),
+        (45.72, 205.74, "FAN_GPIO", "FAN", "Ventoinha: FANC (B6)", "GPIO40. Aterra o relé da ventoinha do carro.\nObrigatória desde o primeiro teste.", None),
+        (233.68, 68.58, "IACV_GPIO", "IACV", "Marcha lenta: IACV (A12)", "GPIO15, PWM. Válvula de 3 fios (12 V do relé 1).", "frequência do PWM."),
+        (233.68, 137.16, "NEP_GPIO", "NEP", "Conta-giros e direção elétrica: NEP (E26)", "GPIO16. Fio azul, vai ao painel (C9) e à EPS.", "pulsos por volta (Honda costuma usar 2) e\nse falta pull-up de 12 V no painel."),
+    ]
+    for x0, y, gpio, out, title, body, unsure in slots:
+        low_side(sh, x0, y, gpio, out)
+        caption(x0 - 20.32, y + 20.32, title, body, unsure)
+
+    x0, y = 233.68, 215.9
+    sh.label("VTEC_GPIO", x0, y, "left", "input")
+    rg = resistor_h(sh, "100", x0 + 7.62, y)
+    sh.wire((x0, y), rg.p("1"))
+    gate = sh.node(x0 + 22.86, y)
+    sh.wire(rg.p("2"), gate)
+    pd = resistor_v(sh, "10k", gate[0], gate[1])
+    sh.wire(pd.p("2"), (gate[0], y + 12.7))
+    sh.gnd(gate[0], y + 12.7)
+    fet = sh.part("IRLZ44N", "Q", "IRLZ44N", at=(x0 + 38.1, y), fields="right")
+    sh.wire(gate, fet.p("1"))
+    sh.wire(fet.p("3"), (fet.p("3")[0], y + 12.7))
+    sh.gnd(fet.p("3")[0], y + 12.7)
+    dx = fet.p("2")[0]
+    relay = sh.part("Relay_SPDT", "K", "JD1914", anchor=("A2", dx, y - 15.24), fields="right")
+    a2 = sh.node(*relay.p("A2"))
+    sh.wire(fet.p("2"), a2)
+    fly = sh.part("D", "D", "1N4007", rot=270, anchor=("2", dx - 10.16, a2[1]), fields="left")
+    sh.wire(a2, fly.p("2"))
+    a1 = relay.p("A1")
+    ctop = sh.node(dx, a1[1] - 5.08)
+    sh.wire(fly.p("1"), (dx - 10.16, ctop[1]), ctop)
+    sh.wire(a1, ctop, (dx, ctop[1] - 5.08))
+    sh.power("+12V", dx, ctop[1] - 5.08)
+    sh.nc(*relay.p("12"))
+    com = relay.p("11")
+    sh.wire(com, (com[0], com[1] + 5.08), (com[0] + 20.32, com[1] + 5.08), (com[0] + 20.32, com[1] - 2.54))
+    sh.power("+12V", com[0] + 20.32, com[1] - 2.54)
+    no = relay.p("14")
+    sh.wire(no, (no[0], no[1] - 7.62), (x0 + 86.36, no[1] - 7.62))
+    sh.label("VTEC", x0 + 86.36, no[1] - 7.62, "right", "output")
+    caption(x0 - 20.32, y + 20.32, "VTEC: VTS (B15), high-side",
+            "GPIO18. O relé JD1914 manda +12V protegido ao solenoide\n(14 a 30 Ohm, ~1 A). NC (pino 12) sem uso.")
+
+    sh.text(45.72, 30.48, "As saídas low-side (bomba, ventoinha, IACV e NEP) repetem o canal do bico:\n100 R no gate, 10k de pull-down, IRLZ44N e 1N4007 para o +12V_IGP.", 1.27, False, GRAY)
+    return sh
+
+
+def build_connectors() -> Sheet:
+    sh = Sheet("conectores.kicad_sch", "Folha 9: Conectores do chicote", 9)
+    sh.header("Cada fio cortado do plugue Honda (A, B, E) chega à caixa por um engate. À esquerda: pino Honda, nome e cor; à direita: a net")
+
+    def group(x: float, y: float, title: str, rows: list[tuple[str, str]]) -> None:
+        count = len(rows)
+        top_offset = {1: 0, 2: 0, 3: -2.54, 4: -2.54, 5: -5.08}[count]
+        conn = sh.part(f"Conn_01x0{count}", "J", title, at=(x, y - top_offset), mirror=True, fields="none")
+        conn.fields = [
+            ("Reference", conn.ref, x + 1.27, conn.body[1] - 1.27, "left", False),
+            ("Value", title, x, conn.body[1] - 3.81, "left", True),
+        ]
+        sh.center_fields(conn)
+        sh.text(x - 33.02, conn.body[1] - 5.08, title, 1.27, True)
+        for index, (honda, net) in enumerate(rows, start=1):
+            px, py = conn.p(str(index))
+            color = RED if "CONFIRMAR" in honda else None
+            sh.text(x - 2.54, py, honda, 1.27, False, color, "right")
+            if net == "GND":
+                sh.wire((px, py), (px + 5.08, py))
+                sh.gnd(px + 5.08, py, rot=90)
+            else:
+                sh.wire((px, py), (px + 7.62, py))
+                sh.label(net, px + 7.62, py, "right", "bidirectional")
+
+    col1, col2, col3 = 81.28, 213.36, 345.44
+    group(col1, 43.18, "Alimentação da caixa", [
+        ("E9 · IG1 · 12 V pós-chave", "+12V_IG1"),
+        ("E7 · MRLY · relé principal 1", "MRLY"),
+        ("IGP1/IGP2 · pino A CONFIRMAR", "+12V_IGP"),
+    ])
+    group(col1, 68.58, "Massas da central", [
+        ("A5 · PG1 · potência", "GND"),
+        ("A4 · PG2 · potência", "GND"),
+        ("A24 · LG1 · lógica", "GND"),
+        ("A23 · LG2 · lógica", "GND"),
+    ])
+    group(col1, 99.06, "Tela Waveshare (UART 3,3 V)", [
+        ("RX da tela", "UART_TX"),
+        ("TX da tela", "UART_RX"),
+        ("GND da tela", "GND"),
+    ])
+    group(col1, 124.46, "Wideband RT LSU 4.9 (fora do plugue)", [
+        ("saída 0 a 5 V do kit", "WB_SIG"),
+        ("massa do sinal", "GND"),
+    ])
+    group(col2, 43.18, "MAP", [
+        ("A19 · MAP · A CONFIRMAR", "MAP_SIG"),
+        ("A21 · VCC1 · 5 V", "+5V_SENS"),
+        ("A11 · SG1 · massa de sensor", "GND"),
+    ])
+    group(col2, 68.58, "TPS", [
+        ("A15 · TPS · A CONFIRMAR", "TPS_SIG"),
+        ("A20 · VCC2 · 5 V", "+5V_SENS"),
+        ("A10 · SG2 · massa de sensor", "GND"),
+    ])
+    group(col2, 93.98, "CLT (temperatura do líquido)", [
+        ("B8 · ECT", "CLT_IN"),
+        ("retorno · pino A CONFIRMAR", "GND"),
+    ])
+    group(col2, 114.3, "IAT (temperatura do ar)", [
+        ("B17 · IAT", "IAT_IN"),
+        ("retorno SG2? · A CONFIRMAR", "GND"),
+    ])
+    group(col2, 134.62, "CKP (giro)", [("A7 · CKP · azul", "CKP_SIG")])
+    group(col2, 149.86, "CMP/TDC (fase)", [("A26 · CMP · verde", "CMP_SIG")])
+    group(col3, 43.18, "Bicos (low-side)", [
+        ("B5 · INJ1 · A CONFIRMAR", "INJ1"),
+        ("B4 · INJ2 · A CONFIRMAR", "INJ2"),
+        ("B3 · INJ3 · A CONFIRMAR", "INJ3"),
+        ("B2 · INJ4 · A CONFIRMAR", "INJ4"),
+    ])
+    group(col3, 76.2, "Bobinas (IGPLS, pulso 5 V)", [
+        ("A30 · IGPLS1 · branco", "IGN1"),
+        ("A29 · IGPLS2 · branco/verde", "IGN2"),
+        ("A28 · IGPLS3 · branco/preto", "IGN3"),
+        ("A27 · IGPLS4 · branco/azul", "IGN4"),
+    ])
+    group(col3, 109.22, "Relés e saídas auxiliares", [
+        ("E10 · FPR · bomba", "PUMP"),
+        ("B6 · FANC · ventoinha", "FAN"),
+        ("A12 · IACV", "IACV"),
+        ("E26 · NEP · azul", "NEP"),
+        ("B15 · VTS · verde/amarelo", "VTEC"),
+    ])
+    notes = (
+        "Como ler\n"
+        "- Os nomes à direita (MAP_SIG, INJ1, IGN1...) são os mesmos das outras folhas.\n"
+        "- Plano de 01/12/2026: cortar ~30 fios do chicote e emendar com engate (kit JAVORINE),\n"
+        "  com a bateria desconectada, conferindo cor e continuidade, um fio por vez.\n"
+        "- A tela leva só TX, RX e GND, em 3,3 V. Nunca 12 V nem sinal de motor na S3.\n"
+        "- O 12 V e a massa de bicos, bobinas, IACV, CKP e CMP vêm do chicote do carro;\n"
+        "  pela caixa passa só o fio de comando ou de sinal de cada um.\n"
+        "- Pinos Honda do manual L15A1 (IN) / L15A6; os marcados em vermelho ainda não\n"
+        "  foram conferidos no carro."
+    )
+    sh.text(25.4, 182.88, notes, 1.27)
+    return sh
+
+
+def build_root(sheets: list[Sheet], root_uuid: str) -> str:
+    boxes = {
+        9: (25.4, 50.8, 60.96, 106.68),
+        2: (119.38, 50.8, 66.04, 27.94),
+        4: (119.38, 99.06, 66.04, 27.94),
+        5: (119.38, 147.32, 66.04, 27.94),
+        3: (213.36, 76.2, 60.96, 73.66),
+        6: (299.72, 50.8, 66.04, 27.94),
+        7: (299.72, 99.06, 66.04, 27.94),
+        8: (299.72, 147.32, 66.04, 27.94),
+    }
+    blurbs = {
+        9: "Engates dos fios cortados do plugue\nHonda (A, B, E), wideband e tela.",
+        2: "IG1 -> fusível 5 A -> 1N5822 -> TVS\n-> dois buck de 5 V.",
+        4: "MAP, TPS, wideband, CLT e IAT\n-> ADC1 (teto ~2,8 V).",
+        5: "Hall de 3 fios -> pull-up 3,3 V,\nzener e RC -> GPIO 7 e 8.",
+        3: "23 GPIO. Headers J1 e J3\nna ordem física.\nUART 41/42 para a tela.",
+        6: "4 x IRLZ44N low-side\n(GPIO 9 a 12).",
+        7: "74HCT244, pulso de 5 V,\n/OE no GPIO 38.",
+        8: "MRLY, bomba, ventoinha,\nIACV, NEP e VTEC (relé).",
+    }
+    out = [
+        "(kicad_sch",
+        "\t(version 20231120)",
+        '\t(generator "ecu-techgears")',
+        '\t(generator_version "8.0")',
+        f'\t(uuid "{root_uuid}")',
+        '\t(paper "A3")',
+        title_block("ECU TechGears: esquemático (raiz)"),
+        "\t(lib_symbols)",
+    ]
+    texts = [
+        Text(15.24, 15.24, "ECU TechGears: esquemático da caixa do motor", 3.0, True),
+        Text(15.24, 21.59, "Honda Fit 1.5 EX manual 2006 (L15A6). ESP32-S3 DevKitC-1 N8R2 no motor; a tela Waveshare só conversa por UART.", 1.5, False, GRAY),
+        Text(25.4, 40.64, "Entradas (sinal do carro)", 1.5, True),
+        Text(213.36, 66.04, "Cérebro", 1.5, True),
+        Text(299.72, 40.64, "Saídas (atuadores)", 1.5, True),
+    ]
+    for sheet in sheets:
+        x, y, w, h = boxes[sheet.page]
+        out.append(
+            "\t(sheet\n"
+            f"\t\t(at {num(x)} {num(y)}) (size {num(w)} {num(h)})\n"
+            "\t\t(fields_autoplaced yes)\n"
+            "\t\t(stroke (width 0.254) (type solid)) (fill (color 245 248 255 1.0000))\n"
+            f'\t\t(uuid "{sheet.sheet_uuid}")\n'
+            f'\t\t(property "Sheetname" "{esc(sheet.title)}" (at {num(x)} {num(y - 0.7)} 0)'
+            " (effects (font (size 1.5 1.5) (bold yes)) (justify left bottom)))\n"
+            f'\t\t(property "Sheetfile" "{sheet.filename}" (at {num(x)} {num(y + h + 0.6)} 0)'
+            " (effects (font (size 1.27 1.27)) (justify left top)))\n"
+            f'\t\t(instances (project "{PROJECT}" (path "/{root_uuid}" (page "{sheet.page}"))))\n'
+            "\t)"
+        )
+        texts.append(Text(x + 2.54, y + 3.81, blurbs[sheet.page], 1.27))
+    texts.append(Text(
+        25.4, 190.5,
+        "Como ler\n"
+        "- Clique duas vezes num bloco para abrir a folha. As folhas conversam por rótulo global\n"
+        "  (MAP_IN, INJ1, IGN1, OE_COILS...): não há fio de uma folha para outra.\n"
+        "- Fluxo da esquerda para a direita; alimentação em cima e GND embaixo; grade de 2,54 mm.\n"
+        "- Referências por folha: R3xx está na folha 4, Q5xx na folha 6, e assim por diante.\n"
+        "- Ligações: PR #202 e docs/docs/fatos.md (vale 02/12/2026 22:20). O desenho é a versão 2.",
+        1.27,
+    ))
+    texts.append(Text(
+        213.36, 190.5,
+        "A CONFIRMAR (em vermelho nas folhas)\n"
+        "- Pino Honda do sinal do MAP (A19?) e do TPS (A15?).\n"
+        "- Pino Honda dos quatro bicos (B5 a B2?) e ohms do bico.\n"
+        "- Pino IGP1/IGP2 que traz o +12V_IGP; retornos do CLT e do IAT.\n"
+        "- Filtro do CKP/CMP (1k e 10 nF) e amplitude do pulso com o sensor ligado.\n"
+        "- Transistor do MRLY (E7) e o resistor de base.\n"
+        "- Tensão do pulso que a bobina aceita (5 V é o padrão FuelTech).\n"
+        "- Valores do módulo MakerHero (fixo 5 V ou ajustável; L, diodo e C internos).\n"
+        "- LED da DevKitC no GPIO38 (v1.1) e se a placa é N8R2 de verdade.\n"
+        "- Frequência do PWM da IACV e pulsos por volta do NEP.",
+        1.27, True, RED,
+    ))
+    out += [text_item(t) for t in texts]
+    out.append('\t(sheet_instances (path "/" (page "1")))\n)')
+    return "\n".join(out) + "\n"
+
+
+def project_file() -> str:
+    return (
+        "{\n"
+        '  "meta": { "filename": "ecu-techgears.kicad_pro", "version": 1 },\n'
+        '  "schematic": { "drawing": { "intersheets_ref_show": false } },\n'
+        '  "sheets": []\n'
+        "}\n"
+    )
+
+
+# ---------------------------------------------------------------- lint
+
+
+def text_box(x: float, y: float, text: str, size: float, justify: str) -> tuple[float, float, float, float]:
+    lines = text.split("\n")
+    width = max(len(line) for line in lines) * size * 0.92
+    height = len(lines) * size * 1.62
+    parts = justify.split()
+    x1 = x - width if "right" in parts else x if "left" in parts else x - width / 2
+    y1 = y if "top" in parts else y - height if "bottom" in parts else y - height / 2
+    return (x1, y1, x1 + width, y1 + height)
+
+
+def overlap(a, b, pad: float = 0.0) -> bool:
+    return a[0] < b[2] - pad and b[0] < a[2] - pad and a[1] < b[3] - pad and b[1] < a[3] - pad
+
+
+def seg_hits_box(seg, box, pad: float = 0.25) -> bool:
+    x1, y1, x2, y2 = seg
+    bx1, by1, bx2, by2 = box[0] + pad, box[1] + pad, box[2] - pad, box[3] - pad
+    if abs(y1 - y2) < 1e-6:
+        return by1 < y1 < by2 and min(x1, x2) < bx2 and max(x1, x2) > bx1
+    return bx1 < x1 < bx2 and min(y1, y2) < by2 and max(y1, y2) > by1
+
+
+def lint(sheet: Sheet) -> list[str]:
+    """Problemas de desenho que o ERC não acusa: fio cruzado, texto em cima de fio ou de peça."""
+    problems: list[str] = []
+    segs = sheet.segments
+    for i, a in enumerate(segs):
+        for b in segs[i + 1 :]:
+            ah, bh = abs(a[1] - a[3]) < 1e-6, abs(b[1] - b[3]) < 1e-6
+            if ah != bh:
+                h, v = (a, b) if ah else (b, a)
+                if min(h[0], h[2]) < v[0] < max(h[0], h[2]) and min(v[1], v[3]) < h[1] < max(v[1], v[3]):
+                    problems.append(f"fio cruzado em ({num(v[0])}, {num(h[1])})")
+            elif ah and abs(a[1] - b[1]) < 1e-6:
+                if min(a[0], a[2]) < max(b[0], b[2]) - 1e-6 and min(b[0], b[2]) < max(a[0], a[2]) - 1e-6:
+                    problems.append(f"fios sobrepostos em y={num(a[1])}")
+            elif not ah and abs(a[0] - b[0]) < 1e-6:
+                if min(a[1], a[3]) < max(b[1], b[3]) - 1e-6 and min(b[1], b[3]) < max(a[1], a[3]) - 1e-6:
+                    problems.append(f"fios sobrepostos em x={num(a[0])}")
+    points = []
+    for part in sheet.parts:
+        points += [(xy, f"pino de {part.ref}") for xy in part.pins.values()]
+    points += [((x, y), f"rótulo {n}") for n, x, y, _a, _s in sheet.labels]
+    for xy, what in points:
+        for seg in segs:
+            if on_interior(seg, *xy):
+                problems.append(f"{what} encosta no meio de um fio em {xy}")
+    counts = sheet.connection_counts()
+    noconn = set(sheet.noconn)
+    for point, count in counts.items():
+        if count >= 4:
+            problems.append(f"junção de 4 vias em {point}")
+        if count == 1 and point not in noconn:
+            problems.append(f"ponta de fio solta em {point}")
+    boxes = []
+    for part in sheet.parts:
+        if not part.name.startswith(("GND", "+", "PWR")):
+            boxes.append((part.body, f"corpo de {part.ref}", part.ref))
+        for name, value, fx, fy, justify, hidden in part.fields:
+            if not hidden:
+                boxes.append((text_box(fx, fy, value, 1.27, justify if justify != "center" else ""), f"{name} de {part.ref}", part.ref))
+    for name, x, y, angle, _shape in sheet.labels:
+        length = len(name) * 1.27 * 0.92 + 3.2
+        box = {
+            0: (x, y - 1.2, x + length, y + 1.2),
+            180: (x - length, y - 1.2, x, y + 1.2),
+            90: (x - 1.2, y - length, x + 1.2, y),
+            270: (x - 1.2, y, x + 1.2, y + length),
+        }[angle]
+        boxes.append((box, f"rótulo {name}", None))
+    for t in sheet.texts:
+        boxes.append((text_box(t.x, t.y, t.text, t.size, t.justify), "texto '" + t.text.split("\n")[0][:30] + "'", None))
+    for i, (a, an, aown) in enumerate(boxes):
+        for b, bn, bown in boxes[i + 1 :]:
+            if aown and aown == bown:
+                continue
+            if overlap(a, b, 0.15):
+                problems.append(f"sobreposição: {an} x {bn}")
+    for box, name, _own in boxes:
+        if name.startswith("corpo") or name.startswith("rótulo"):
+            continue
+        for seg in segs:
+            if seg_hits_box(seg, box):
+                problems.append(f"fio passa sobre {name}")
+                break
+    return problems
+
+
+def main() -> None:
+    sheets = [
+        build_power(),
+        build_mcu(),
+        build_analog(),
+        build_ckp(),
+        build_injectors(),
+        build_coils(),
+        build_relays(),
+        build_connectors(),
+    ]
+    root_uuid = uid()
+    LIB.write_library()
+    (ROOT / "sym-lib-table").write_text(
+        "(sym_lib_table\n  (version 7)\n"
+        f'  (lib (name "{LIB_NICK}")(type "KiCad")(uri "${{KIPRJMOD}}/{LIB_FILE.name}")(options "")(descr "ECU TechGears"))\n'
+        ")\n",
+        encoding="utf-8",
+    )
+    (ROOT / f"{PROJECT}.kicad_pro").write_text(project_file(), encoding="utf-8")
+    for sheet in sheets:
+        (ROOT / sheet.filename).write_text(sheet.render(root_uuid), encoding="utf-8")
+    (ROOT / f"{PROJECT}.kicad_sch").write_text(build_root(sheets, root_uuid), encoding="utf-8")
+    total = 0
+    for sheet in sheets:
+        problems = lint(sheet)
+        total += len(problems)
+        print(f"{sheet.filename}: {len(sheet.parts)} peças, {len(problems)} avisos de desenho")
+        if "--lint" in sys.argv:
+            for problem in problems:
+                print("   ", problem)
+    print("total de avisos de desenho:", total)
+
+
+if __name__ == "__main__":
+    main()
