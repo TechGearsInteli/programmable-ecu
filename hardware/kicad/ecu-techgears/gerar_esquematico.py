@@ -28,7 +28,7 @@ PROJECT = "ecu-techgears"
 LIB_NICK = "ECU"
 LIB_FILE = ROOT / f"{PROJECT}.kicad_sym"
 DATE = "2026-12-03"
-REV = "0.2"
+REV = "0.3"
 G = 2.54
 
 KICAD_SYMBOLS = [
@@ -51,7 +51,8 @@ STD_SYMBOLS = {
     "Q_NPN_BCE": ("Device", "Q_NPN_BCE"),
     "IRLZ44N": ("Transistor_FET", "IRLZ44N"),
     "74HCT244": ("74xx", "74HCT244"),
-    "LM2576HVT-5": ("Regulator_Switching", "LM2576HVT-5"),
+    "LED": ("Device", "LED"),
+    "NetTie_2": ("Device", "NetTie_2"),
     "Relay_SPDT": ("Relay", "Relay_SPDT"),
     "Conn_01x01": ("Connector_Generic", "Conn_01x01"),
     "Conn_01x02": ("Connector_Generic", "Conn_01x02"),
@@ -201,6 +202,32 @@ def esp_symbol_block() -> str:
     )
 
 
+def box_symbol(name: str, ref: str, desc: str, rect: tuple[float, float, float, float],
+               pins: list[tuple[str, str, str, float, float, int]]) -> str:
+    """Símbolo retangular. Coordenadas do símbolo: Y para cima."""
+    x1, y1, x2, y2 = rect
+    pin_txt = []
+    for number, pname, kind, x, y, angle in pins:
+        pin_txt.append(
+            f'(pin {kind} line (at {num(x)} {num(y)} {angle}) (length 2.54)'
+            f' (name "{pname}" (effects (font (size 1.27 1.27))))'
+            f' (number "{number}" (effects (font (size 1.27 1.27)))))'
+        )
+    return (
+        f'(symbol "{name}" (pin_names (offset 1.016)) (exclude_from_sim no)'
+        " (in_bom yes) (on_board yes)\n"
+        f'(property "Reference" "{ref}" (at 0 {num(y2 + 2.54)} 0) (effects (font (size 1.27 1.27))))\n'
+        f'(property "Value" "{name}" (at 0 {num(y1 - 2.54)} 0) (effects (font (size 1.27 1.27))))\n'
+        '(property "Footprint" "" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))\n'
+        '(property "Datasheet" "" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))\n'
+        f'(property "Description" "{desc}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))\n'
+        f'(symbol "{name}_0_1"\n'
+        f"(rectangle (start {num(x1)} {num(y1)}) (end {num(x2)} {num(y2)})"
+        " (stroke (width 0.254) (type default)) (fill (type background)))\n)\n"
+        f'(symbol "{name}_1_1"\n' + "\n".join(pin_txt) + "\n)\n)"
+    )
+
+
 @dataclass
 class SymbolDef:
     name: str
@@ -260,6 +287,32 @@ class Library:
                     raise SystemExit("KiCad 8 não encontrado e ecu-techgears.kicad_sym sem " + name)
             self.add(name, flat)
         self.add("ESP32-S3-DevKitC-1", esp_symbol_block())
+        self.add("Modulo_Buck", box_symbol(
+            "Modulo_Buck", "U", "Modulo MakerHero LM2576HV, L diodo e capacitor internos",
+            (-15.24, -6.35, 15.24, 6.35),
+            [("1", "VIN", "passive", -17.78, 2.54, 0),
+             ("2", "GND", "power_in", 0, -8.89, 270),
+             ("3", "VOUT", "passive", 17.78, 2.54, 180)],
+        ))
+        self.add("Porta_Fusivel", box_symbol(
+            "Porta_Fusivel", "J", "Porta-fusivel em serie com o fusivel",
+            (-6.35, -3.81, 6.35, 3.81),
+            [("1", "1", "passive", -8.89, 0, 0), ("2", "2", "passive", 8.89, 0, 180)],
+        ))
+        self.add("Controlador_RT", box_symbol(
+            "Controlador_RT", "U", "Kit wideband RT Performance LSU 4.9",
+            (-16.51, -7.62, 16.51, 7.62),
+            [("1", "+12V", "passive", -19.05, 2.54, 0),
+             ("2", "GND", "passive", 0, -10.16, 270),
+             ("3", "OUT", "passive", 19.05, 2.54, 180)],
+        ))
+        self.add("Waveshare_LCD", box_symbol(
+            "Waveshare_LCD", "U", "Tela Waveshare ESP32-S3-Touch-LCD-4.3, so UART",
+            (-20.32, -7.62, 20.32, 7.62),
+            [("1", "RX", "passive", -22.86, 5.08, 0),
+             ("2", "TX", "passive", -22.86, 0, 0),
+             ("3", "GND", "passive", -22.86, -5.08, 0)],
+        ))
 
     def add(self, name: str, block: str) -> None:
         self.defs[name] = SymbolDef(name, block, parse_pins(block), parse_body(block))
@@ -652,7 +705,7 @@ def clamp_down(sh: Sheet, name: str, value: str, x: float, y: float, gnd_y: floa
     return diode
 
 
-def low_side(sh: Sheet, x0: float, y: float, gpio: str, out: str, fly: str = "+12V_IGP") -> None:
+def low_side(sh: Sheet, x0: float, y: float, gpio: str, out: str, fly: str = "+12V_IGP", car_coil: bool = False) -> None:
     """GPIO -> 100 R -> gate do IRLZ44N, pull-down de 10k, dreno na saída e 1N4007 no pico."""
     gnd_y = y + 12.7
     sh.label(gpio, x0, y, "left", "input")
@@ -673,8 +726,20 @@ def low_side(sh: Sheet, x0: float, y: float, gpio: str, out: str, fly: str = "+1
     node = sh.node(x0 + 50.8, y - 10.16)
     sh.wire(drain_top, node, out_end)
     diode = sh.part("D", "D", "1N4007", rot=270, anchor=("2", node[0], node[1]), fields="left")
-    sh.wire(diode.p("1"), (node[0], y - 20.32), (x0 + 55.88, y - 20.32))
+    top = (node[0], y - 20.32)
+    sh.wire(diode.p("1"), top, (x0 + 55.88, y - 20.32))
     sh.label(fly, x0 + 55.88, y - 20.32, "right", "input")
+    if car_coil:
+        tap = sh.node(node[0] + 10.16, node[1])
+        coil = sh.part("L", "L", "relé do carro", rot=0, anchor=("2", tap[0], tap[1]), fields="none", show_value=False)
+        sh.wire(coil.p("2"), (tap[0], coil.p("2")[1]), tap)
+        hx = coil.p("1")[0]
+        if hx < node[0] - 0.1:
+            sh.wire((hx, top[1]), (node[0], top[1]))
+        elif hx > x0 + 55.88 + 0.1:
+            sh.wire((x0 + 55.88, top[1]), (hx, top[1]))
+        sh.node(hx, top[1])
+        sh.wire(coil.p("1"), (hx, top[1]))
     sh.label(out, *out_end, "right", "output")
 
 
@@ -687,22 +752,25 @@ def build_power() -> Sheet:
 
     y = 55.88
     sh.text(25.4, 33.02, "Entrada 12 V e proteção", 1.5, True)
-    sh.label("+12V_IG1", 30.48, y, "left", "input")
-    fuse = sh.part("Fuse", "F", "5A", rot=90, anchor=("1", 40.64, y), fields="split")
-    sh.wire((30.48, y), fuse.p("1"))
-    d_rev = sh.part("D_Schottky", "D", "1N5822", rot=180, anchor=("2", 58.42, y), fields="split")
+    sh.label("+12V_IG1", 25.4, y, "left", "input")
+    holder = sh.part("Porta_Fusivel", "J", "PF-121-2", anchor=("1", 38.1, y), fields="above")
+    sh.wire((25.4, y), holder.p("1"))
+    fuse = sh.part("Fuse", "F", "5A", rot=90, anchor=("1", holder.p("2")[0] + 7.62, y), fields="split")
+    sh.wire(holder.p("2"), fuse.p("1"))
+    d_rev = sh.part("D_Schottky", "D", "1N5822", rot=180, anchor=("2", fuse.p("2")[0] + 12.7, y), fields="split")
     sh.wire(fuse.p("2"), d_rev.p("2"))
-    rail = [sh.node(x, y) for x in (78.74, 96.52, 114.3, 132.08)]
-    sh.wire(d_rev.p("1"), *rail, (147.32, y), (147.32, 48.26))
-    sh.power("+12V", 147.32, 48.26)
-    for x in (78.74, 96.52):
+    rail = [sh.node(x, y) for x in (101.6, 119.38, 137.16, 154.94, 165.1)]
+    sh.wire(d_rev.p("1"), *rail, (172.72, y), (172.72, 43.18))
+    sh.label("+12V", 165.1, y, "right", "bidirectional")
+    sh.power("+12V", 172.72, 43.18)
+    for x in (101.6, 119.38):
         cap = sh.part("C_Polarized", "C", "2200uF 35V", anchor=("1", x, y), fields="right")
         sh.wire(cap.p("2"), (x, y + 12.7))
         sh.gnd(x, y + 12.7)
-    tvs = sh.part("D_TVS", "D", "P6KE24CA", rot=270, anchor=("1", 114.3, y), fields="right")
-    sh.wire(tvs.p("2"), (114.3, y + 12.7))
-    sh.gnd(114.3, y + 12.7)
-    sh.power("PWR_FLAG", 132.08, y)
+    tvs = sh.part("D_TVS", "D", "P6KE24CA", rot=270, anchor=("1", 137.16, y), fields="right")
+    sh.wire(tvs.p("2"), (137.16, y + 12.7))
+    sh.gnd(137.16, y + 12.7)
+    sh.power("PWR_FLAG", 154.94, y)
 
     sh.text(20.32, 76.2, "GND do chicote", 1.27, False, GRAY)
     sh.wire((30.48, 81.28), (30.48, 86.36))
@@ -710,55 +778,66 @@ def build_power() -> Sheet:
     sh.gnd(30.48, 86.36)
 
     def buck(cy: float, title: str, out_net: str, fused: bool) -> None:
-        cx = 99.06
-        sh.rect(63.5, cy - 22.86, 200.66, cy + 22.86)
-        sh.text(66.04, cy - 20.32, title, 1.27, True, BLUE)
-        reg = sh.part("LM2576HVT-5", "U", "LM2576HV", at=(cx, cy), fields="top")
-        vin, onoff, gnd, out, fb = (reg.p(n) for n in ("1", "5", "3", "2", "4"))
-        sh.wire(vin, (76.2, vin[1]), (76.2, cy - 10.16))
-        sh.power("+12V", 76.2, cy - 10.16)
-        sh.wire(onoff, (78.74, onoff[1]), (78.74, cy + 15.24))
-        sh.gnd(78.74, cy + 15.24)
-        sh.wire(gnd, (cx, cy + 15.24))
-        sh.gnd(cx, cy + 15.24)
-        sw = sh.node(124.46, out[1])
-        sh.wire(out, sw)
-        clamp_down(sh, "D_Schottky", "1N5822", sw[0], sw[1], cy + 15.24, fields="right")
-        ind = sh.part("L", "L", "100uH", rot=90, anchor=("1", 137.16, out[1]), fields="split")
-        sh.wire(sw, ind.p("1"))
-        vnode = sh.node(154.94, out[1])
-        sh.wire(ind.p("2"), vnode)
-        cap = sh.part("C_Polarized", "C", "100uF", anchor=("1", vnode[0], vnode[1]), fields="right")
-        sh.wire(cap.p("2"), (vnode[0], cy + 15.24))
-        sh.gnd(vnode[0], cy + 15.24)
-        fbn = sh.node(167.64, out[1])
-        sh.wire(fb, (167.64, fb[1]), fbn)
-        sh.wire(vnode, fbn)
+        sh.rect(55.88, cy - 17.78, 210.82, cy + 17.78)
+        sh.text(58.42, cy - 15.24, title, 1.27, True, BLUE)
+        mod = sh.part("Modulo_Buck", "U", "MakerHero LM2576HV", at=(96.52, cy), fields="above")
+        sh.wire(mod.p("1"), (71.12, mod.p("1")[1]), (71.12, cy - 7.62))
+        sh.power("+12V", 71.12, cy - 7.62)
+        sh.wire(mod.p("2"), (mod.p("2")[0], cy + 12.7))
+        sh.gnd(mod.p("2")[0], cy + 12.7)
+        out = mod.p("3")
         if fused:
-            fz = sh.part("Fuse", "F", "0.5A", rot=90, anchor=("1", 175.26, out[1]), fields="split")
-            sh.wire(fbn, fz.p("1"))
-            sh.wire(fz.p("2"), (187.96, out[1]))
-            sh.label(out_net, 187.96, out[1], "right", "output")
+            holder = sh.part("Porta_Fusivel", "J", "6x30 rabicho", anchor=("1", out[0] + 12.7, out[1]), fields="above")
+            sh.wire(out, holder.p("1"))
+            fz = sh.part("Fuse", "F", "0.5A", rot=90, anchor=("1", holder.p("2")[0] + 7.62, out[1]), fields="split")
+            sh.wire(holder.p("2"), fz.p("1"))
+            end = (fz.p("2")[0] + 7.62, out[1])
+            sh.wire(fz.p("2"), end)
+            sh.label(out_net, *end, "right", "output")
+            div = sh.node(end[0], end[1] + 7.62)
+            sh.wire(end, div)
+            rtop = resistor_v(sh, "10k", div[0], div[1] + 2.54, fields="left")
+            sh.wire(div, rtop.p("1"))
+            mid = sh.node(div[0], rtop.p("2")[1])
+            rbot = resistor_v(sh, "10k", mid[0], mid[1], fields="left")
+            sh.wire(mid, rbot.p("1"))
+            sh.wire(rbot.p("2"), (mid[0], mid[1] + 15.24))
+            sh.gnd(mid[0], mid[1] + 15.24)
+            zx = mid[0] + 10.16
+            sh.node(zx, mid[1])
+            clamp_down(sh, "D_Zener", "1N4728", zx, mid[1], mid[1] + 15.24, fields="right")
+            adc = (mid[0] + 17.78, mid[1])
+            sh.wire(mid, (zx, mid[1]), adc)
+            sh.label("SENS_5V_ADC", *adc, "right", "output")
         else:
-            flag = sh.node(175.26, out[1])
-            sh.wire(fbn, flag, (187.96, out[1]), (187.96, cy - 7.62))
+            flag = sh.node(out[0] + 12.7, out[1])
+            sh.wire(out, flag, (out[0] + 22.86, out[1]), (out[0] + 22.86, cy - 7.62))
             sh.power("PWR_FLAG", flag[0], flag[1])
-            sh.power("+5V", 187.96, cy - 7.62)
+            sh.power("+5V", out[0] + 22.86, cy - 7.62)
 
-    buck(119.38, "U201: módulo buck MakerHero LM2576HV, 5 a 60 V -> +5V (DevKit e 74HCT244)", "+5V", False)
-    buck(172.72, "U202: segundo módulo, +5V_SENS só para MAP e TPS (fusível 0,5 A)", "+5V_SENS", True)
-    sh.confirm(66.04, 200.66, "valores do módulo MakerHero. L, diodo e capacitor de saída vêm montados no módulo;\n100 uH e 100 uF são o exemplo do datasheet. Se o módulo for a versão ajustável\n(trimpot), regular 5,0 V antes de ligar.")
+    buck(114.3, "Módulo pronto: L, diodo e capacitor vêm na placa. Saída +5V (DevKit e 74HCT244)", "+5V", False)
+    buck(165.1, "Segundo módulo, só MAP e TPS. Porta 6x30 + fusível 0,5 A. Divisor lê o 5 V no ADC", "+5V_SENS", True)
+    rt = sh.part("Controlador_RT", "U", "RT LSU 4.9", at=(96.52, 228.6), fields="above")
+    sh.rect(55.88, 210.82, 175.26, 248.92)
+    sh.text(58.42, 213.36, "Controlador wideband dentro da caixa. O 12 V é o da régua protegida.", 1.27, True, BLUE)
+    sh.wire(rt.p("1"), (71.12, rt.p("1")[1]), (71.12, 215.9))
+    sh.power("+12V", 71.12, 215.9)
+    sh.wire(rt.p("2"), (rt.p("2")[0], 243.84))
+    sh.label("GND_WB", rt.p("2")[0], 243.84, "down", "bidirectional")
+    sh.wire(rt.p("3"), (rt.p("3")[0] + 12.7, rt.p("3")[1]))
+    sh.label("WB_SIG", rt.p("3")[0] + 12.7, rt.p("3")[1], "right", "output")
+    sh.confirm(185.42, 218.44, "se o módulo MakerHero for a versão ajustável,\nregular 5,0 V antes de ligar.\nGPIO da leitura do +5V_SENS: 35 (ADC2),\nsó livre se a placa for N8R2.")
 
     notes = (
         "Como funciona\n"
-        "- F201 (5 A) protege a régua; D201 1N5822 em série bloqueia bateria invertida.\n"
-        "- D202 P6KE24CA (TVS bidirecional) corta pico de load dump.\n"
-        "- C201 e C202 (2200 uF 35 V) seguram a queda de tensão na partida.\n"
-        "- O +12V protegido alimenta só os dois buck e o relé do VTEC.\n"
-        "  Bico, bobina e IACV pegam 12 V dos fusíveis e relés do próprio carro.\n"
-        "- +5V: DevKitC (que gera o próprio 3,3 V) e 74HCT244.\n"
-        "- +5V_SENS: separado, com fusível de 0,5 A, para MAP e TPS\n"
-        "  (no lugar do VCC1 A21 e VCC2 A20 da central Honda).\n"
+        "- Porta-fusível PF-121-2 (5 A) protege a régua; 1N5822 em série bloqueia bateria invertida.\n"
+        "- P6KE24CA (TVS bidirecional) corta pico de load dump.\n"
+        "- Dois capacitores de 2200 uF 35 V seguram a queda de tensão na partida.\n"
+        "- Dois módulos MakerHero LM2576HV: +5V (DevKit e 74HCT244) e +5V_SENS\n"
+        "  (MAP e TPS), este com porta 6x30 de rabicho e fusível de 0,5 A.\n"
+        "- O divisor 10k/10k com zener leva +5V_SENS ao GPIO35 (ADC2, A CONFIRMAR).\n"
+        "- O controlador wideband RT usa o +12V protegido e o GND próprio GND_WB.\n"
+        "- Bico, bobina e IACV pegam 12 V dos fusíveis e relés do próprio carro.\n"
         "\n"
         "Correntes previstas (fatos.md, 29/11/2026)\n"
         "- ESP + reguladores < 1 A; solenoide do VTEC ~1 A em 14 V.\n"
@@ -778,13 +857,14 @@ ESP_USED_J1 = {
 ESP_FREE_J1 = {3: "RST (botão EN da placa)", 13: "GPIO3: strapping (JTAG)", 14: "GPIO46: strapping (boot)"}
 ESP_USED_J3 = {
     4: ("MAP_IN", "input"), 5: ("TPS_IN", "input"), 6: ("UART_RX", "input"), 7: ("UART_TX", "output"),
-    8: ("FAN_GPIO", "output"), 10: ("OE_COILS", "output"), 17: ("IGN4_GPIO", "output"),
+    8: ("FAN_GPIO", "output"), 10: ("OE_COILS", "output"), 13: ("SENS_5V_ADC", "input"),
+    17: ("IGN4_GPIO", "output"),
     18: ("IGN3_GPIO", "output"),
 }
 ESP_FREE_J3 = {
     2: "UART0 TX: gravação e log", 3: "UART0 RX: gravação e log", 9: "GPIO39: livre (só saída lenta)",
-    11: "GPIO37: livre se N8R2", 12: "GPIO36: livre se N8R2", 13: "GPIO35: livre se N8R2",
-    14: "GPIO0: strapping (boot)", 15: "GPIO45: strapping (VDD_SPI)", 16: "GPIO48: LED RGB na v1.0",
+    11: "GPIO37: livre se N8R2", 12: "GPIO36: livre se N8R2",
+    14: "GPIO0: strapping (boot)", 15: "GPIO45: strapping (VDD_SPI)", 16: "GPIO48: reserva do /OE",
     19: "GPIO20: USB D+", 20: "GPIO19: USB D-",
 }
 
@@ -837,7 +917,10 @@ def build_mcu() -> Sheet:
     sh.wire(g22, n22, (n22[0], n22[1] + 7.62))
     sh.gnd(n22[0], n22[1] + 7.62)
 
-    sh.confirm(cx - 17.78, esp.body[3] + 12.7, "GPIO38 (/OE) é o LED RGB na DevKitC v1.1.\nConferir a serigrafia; se for, o /OE passa para o GPIO48.")
+    led = sh.part("LED", "#D", "LED RGB da placa", at=(snap(cx + 48.26), snap(esp.body[3] + 16)), fields="above")
+    for number in led.pins:
+        sh.nc(*led.p(number))
+    sh.text(cx + 58.42, esp.body[3] + 20, "LED RGB no GPIO38 (DevKit v1.1).\nA CONFIRMAR → /OE passa para o GPIO48.", 1.27, True, RED)
     notes = (
         "Mapa de 23 GPIO (pinout-s3-n8r2.md, 02/12/2026 22:20)\n"
         "- Analógicas, todas no ADC1: MAP 1, TPS 2, CLT 4, IAT 5, WB 6.\n"
@@ -982,8 +1065,18 @@ def build_coils() -> Sheet:
         ("Reference", ic.ref, vcc[0] + 2.54, ic.body[1] - 3.81, "left", False),
         ("Value", "74HCT244", vcc[0] + 2.54, ic.body[1] - 1.524, "left", False),
     ]
-    sh.wire(vcc, (vcc[0], vcc[1] - 5.08))
-    sh.power("+5V", vcc[0], vcc[1] - 5.08)
+    vcc_node = sh.node(vcc[0] + 7.62, vcc[1])
+    sh.wire(vcc, vcc_node, (vcc_node[0], vcc[1] - 5.08))
+    sh.power("+5V", vcc_node[0], vcc[1] - 5.08)
+    top = (vcc_node[0], vcc[1] - 5.08)
+    cap = sh.part("C", "C", "100nF", anchor=("1", vcc_node[0] - 17.78, top[1]), fields="none", show_ref=False, show_value=False)
+    sh.wire(top, cap.p("1"))
+    cap.fields = [
+        ("Reference", cap.ref, top[0] + 1.27, top[1] - 9.0, "left", False),
+        ("Value", "100nF", top[0] + 1.27, top[1] - 6.6, "left", False),
+    ]
+    sh.wire(cap.p("2"), (cap.p("2")[0], cap.p("2")[1] + 5.08))
+    sh.gnd(cap.p("2")[0], cap.p("2")[1] + 5.08)
     gnd = ic.p("10")
     sh.wire(gnd, (gnd[0], gnd[1] + 5.08))
     sh.gnd(gnd[0], gnd[1] + 5.08)
@@ -1040,7 +1133,7 @@ def build_coils() -> Sheet:
         "- IGN1 a IGN4 vão aos pinos A30, A29, A28 e A27 (IGPLS1 a 4).\n"
         "  Ordem de ignição 1-3-4-2.\n"
         "- O 12 V e a massa da bobina vêm do carro (fusível 24 e G101).\n"
-        "- Recomendado: 100 nF entre VCC e GND do 74HCT244, junto ao CI\n"
+        "- C 100 nF entre VCC e GND do 74HCT244, junto ao CI.\n"
         "  (não está na lista de compras)."
     )
     sh.text(284.48, 38.1, notes, 1.27)
@@ -1066,20 +1159,32 @@ def build_relays() -> Sheet:
     sh.wire(rb.p("2"), q.p("1"))
     sh.wire(q.p("3"), (q.p("3")[0], y + 12.7))
     sh.gnd(q.p("3")[0], y + 12.7)
-    sh.wire(q.p("2"), (q.p("2")[0], y - 10.16), (x0 + 66.04, y - 10.16))
-    sh.label("MRLY", x0 + 66.04, y - 10.16, "right", "output")
+    col = sh.node(q.p("2")[0], y - 10.16)
+    out = sh.node(x0 + 76.2, y - 10.16)
+    sh.wire(q.p("2"), col, out)
+    sh.label("MRLY", out[0], out[1], "right", "output")
+    coil = sh.part("L", "L", "relé do carro", rot=0, anchor=("2", col[0] + 12.7, col[1]), fields="none", show_value=False)
+    fly = sh.part("D", "D", "1N4007", rot=270, anchor=("2", col[0] + 22.86, col[1]), fields="right")
+    sh.node(coil.p("2")[0], col[1])
+    sh.node(fly.p("2")[0], col[1])
+    top_y = min(coil.p("1")[1], fly.p("1")[1]) - 2.54
+    for pin in (coil.p("1"), fly.p("1")):
+        sh.wire(pin, (pin[0], top_y))
+    reach = max(coil.p("1")[0], fly.p("1")[0], x0 + 55.88)
+    sh.wire((min(coil.p("1")[0], fly.p("1")[0]), top_y), (reach, top_y))
+    sh.label("+12V_IG1", reach, top_y, "right", "input")
     caption(x0 - 20.32, y + 20.32, "Relé principal 1: MRLY (E7)",
             "Aterra a bobina do relé principal 1 assim que a chave liga.\nNão usa GPIO: o relé alimenta bicos, IACV e sensores.",
             "tipo do transistor e valor de 1k.")
 
     slots = [
-        (45.72, 137.16, "PUMP_GPIO", "PUMP", "Bomba: FPR (E10)", "GPIO17. Aterra o relé 2 do carro. Prime de 2 s ao ligar.", None),
-        (45.72, 205.74, "FAN_GPIO", "FAN", "Ventoinha: FANC (B6)", "GPIO40. Aterra o relé da ventoinha do carro.\nObrigatória desde o primeiro teste.", None),
-        (233.68, 68.58, "IACV_GPIO", "IACV", "Marcha lenta: IACV (A12)", "GPIO15, PWM. Válvula de 3 fios (12 V do relé 1).", "frequência do PWM."),
-        (233.68, 137.16, "NEP_GPIO", "NEP", "Conta-giros e direção elétrica: NEP (E26)", "GPIO16. Fio azul, vai ao painel (C9) e à EPS.", "pulsos por volta (Honda costuma usar 2) e\nse falta pull-up de 12 V no painel."),
+        (45.72, 137.16, "PUMP_GPIO", "PUMP", "Bomba: FPR (E10)", "GPIO17. Aterra o relé 2 do carro. Prime de 2 s ao ligar.", None, True),
+        (45.72, 205.74, "FAN_GPIO", "FAN", "Ventoinha: FANC (B6)", "GPIO40. Aterra o relé da ventoinha do carro.\nObrigatória desde o primeiro teste.", None, True),
+        (233.68, 68.58, "IACV_GPIO", "IACV", "Marcha lenta: IACV (A12)", "GPIO15, PWM. Válvula de 3 fios (12 V do relé 1).", "frequência do PWM.", False),
+        (233.68, 137.16, "NEP_GPIO", "NEP", "Conta-giros e direção elétrica: NEP (E26)", "GPIO16. Fio azul, vai ao painel (C9) e à EPS.", "pulsos por volta (Honda costuma usar 2) e\nse falta pull-up de 12 V no painel.", False),
     ]
-    for x0, y, gpio, out, title, body, unsure in slots:
-        low_side(sh, x0, y, gpio, out)
+    for x0, y, gpio, out, title, body, unsure, coil in slots:
+        low_side(sh, x0, y, gpio, out, car_coil=coil)
         caption(x0 - 20.32, y + 20.32, title, body, unsure)
 
     x0, y = 233.68, 215.9
@@ -1106,13 +1211,26 @@ def build_relays() -> Sheet:
     sh.wire(fly.p("1"), (dx - 10.16, ctop[1]), ctop)
     sh.wire(a1, ctop, (dx, ctop[1] - 5.08))
     sh.power("+12V", dx, ctop[1] - 5.08)
-    sh.nc(*relay.p("12"))
     com = relay.p("11")
     sh.wire(com, (com[0], com[1] + 5.08), (com[0] + 20.32, com[1] + 5.08), (com[0] + 20.32, com[1] - 2.54))
     sh.power("+12V", com[0] + 20.32, com[1] - 2.54)
     no = relay.p("14")
     sh.wire(no, (no[0], no[1] - 7.62), (x0 + 86.36, no[1] - 7.62))
     sh.label("VTEC", x0 + 86.36, no[1] - 7.62, "right", "output")
+    sock = sh.part("Conn_01x05", "J", "soquete Faston 6,3 mm", at=(x0 + 132.08, y - 15.24))
+    for index, (pin_name, net) in enumerate(
+        (("A1", "+12V"), ("A2", "RLY_86"), ("11", "+12V"), ("14", "VTEC"), ("12", "RLY_87A")), start=1
+    ):
+        sp = sock.p(str(index))
+        sh.wire(sp, (sp[0] - 2.54, sp[1]))
+        sh.label(net, sp[0] - 2.54, sp[1], "left")
+        if pin_name == "12":
+            sh.label(net, *relay.p(pin_name), "left")
+        elif pin_name == "A2":
+            tap = (a2[0], (fet.p("2")[1] + a2[1]) / 2)
+            sh.node(*tap)
+            sh.label(net, *tap, "left")
+    sh.text(x0 + 145, y + 5.08, "Soquete Faston 6,3 mm.\n87a (NC) sem uso.", 1.27, False, GRAY)
     caption(x0 - 20.32, y + 20.32, "VTEC: VTS (B15), high-side",
             "GPIO18. O relé JD1914 manda +12V protegido ao solenoide\n(14 a 30 Ohm, ~1 A). NC (pino 12) sem uso.")
 
@@ -1130,7 +1248,7 @@ def build_connectors() -> Sheet:
         conn = sh.part(f"Conn_01x0{count}", "J", title, at=(x, y - top_offset), mirror=True, fields="none")
         conn.fields = [
             ("Reference", conn.ref, x + 1.27, conn.body[1] - 1.27, "left", False),
-            ("Value", title, x, conn.body[1] - 3.81, "left", True),
+            ("Value", "engate JAVORINE macho/fêmea", x, conn.body[1] - 3.81, "left", True),
         ]
         sh.center_fields(conn)
         sh.text(x - 33.02, conn.body[1] - 5.08, title, 1.27, True)
@@ -1152,40 +1270,49 @@ def build_connectors() -> Sheet:
         ("IGP1/IGP2 · pino A CONFIRMAR", "+12V_IGP"),
     ])
     group(col1, 68.58, "Massas da central", [
-        ("A5 · PG1 · potência", "GND"),
-        ("A4 · PG2 · potência", "GND"),
-        ("A24 · LG1 · lógica", "GND"),
-        ("A23 · LG2 · lógica", "GND"),
+        ("A5 · PG1 · potência", "PG"),
+        ("A4 · PG2 · potência", "PG"),
+        ("A24 · LG1 · lógica", "LG"),
+        ("A23 · LG2 · lógica", "LG"),
     ])
     group(col1, 99.06, "Tela Waveshare (UART 3,3 V)", [
         ("RX da tela", "UART_TX"),
         ("TX da tela", "UART_RX"),
         ("GND da tela", "GND"),
     ])
-    group(col1, 124.46, "Wideband RT LSU 4.9 (fora do plugue)", [
+    group(col1, 127.0, "Wideband RT LSU 4.9 (fora do plugue)", [
+        ("12 V da régua protegida", "+12V"),
         ("saída 0 a 5 V do kit", "WB_SIG"),
-        ("massa do sinal", "GND"),
+        ("GND próprio do controlador", "GND_WB"),
     ])
     group(col2, 43.18, "MAP", [
         ("A19 · MAP · A CONFIRMAR", "MAP_SIG"),
         ("A21 · VCC1 · 5 V", "+5V_SENS"),
-        ("A11 · SG1 · massa de sensor", "GND"),
+        ("A11 · SG1 · massa de sensor", "SG"),
     ])
     group(col2, 68.58, "TPS", [
         ("A15 · TPS · A CONFIRMAR", "TPS_SIG"),
         ("A20 · VCC2 · 5 V", "+5V_SENS"),
-        ("A10 · SG2 · massa de sensor", "GND"),
+        ("A10 · SG2 · massa de sensor", "SG"),
     ])
     group(col2, 93.98, "CLT (temperatura do líquido)", [
         ("B8 · ECT", "CLT_IN"),
-        ("retorno · pino A CONFIRMAR", "GND"),
+        ("retorno · pino A CONFIRMAR", "SG"),
     ])
     group(col2, 114.3, "IAT (temperatura do ar)", [
         ("B17 · IAT", "IAT_IN"),
-        ("retorno SG2? · A CONFIRMAR", "GND"),
+        ("retorno SG2? · A CONFIRMAR", "SG"),
     ])
-    group(col2, 134.62, "CKP (giro)", [("A7 · CKP · azul", "CKP_SIG")])
-    group(col2, 149.86, "CMP/TDC (fase)", [("A26 · CMP · verde", "CMP_SIG")])
+    group(col2, 139.7, "CKP (giro, 3 fios)", [
+        ("pino 1 · 12 V IGP", "+12V_IGP"),
+        ("A7 · sinal · azul", "CKP_SIG"),
+        ("pino 3 · massa G101", "PG"),
+    ])
+    group(col2, 167.64, "CMP/TDC (fase, 3 fios)", [
+        ("A26 · sinal · verde", "CMP_SIG"),
+        ("pino 2 · massa G101", "PG"),
+        ("pino 3 · 12 V IGP", "+12V_IGP"),
+    ])
     group(col3, 43.18, "Bicos (low-side)", [
         ("B5 · INJ1 · A CONFIRMAR", "INJ1"),
         ("B4 · INJ2 · A CONFIRMAR", "INJ2"),
@@ -1216,7 +1343,35 @@ def build_connectors() -> Sheet:
         "- Pinos Honda do manual L15A1 (IN) / L15A6; os marcados em vermelho ainda não\n"
         "  foram conferidos no carro."
     )
-    sh.text(25.4, 182.88, notes, 1.27)
+    sh.text(25.4, 200.66, notes, 1.27)
+    lcd = sh.part("Waveshare_LCD", "U", "Waveshare ESP32-S3-Touch-LCD-4.3", at=(96.52, 175.26), fields="right")
+    for number, net in (("1", "UART_TX"), ("2", "UART_RX")):
+        pin = lcd.p(number)
+        sh.wire(pin, (pin[0] - 5.08, pin[1]))
+        sh.label(net, pin[0] - 5.08, pin[1], "left", "bidirectional")
+    gnd = lcd.p("3")
+    sh.wire(gnd, (gnd[0] - 5.08, gnd[1]))
+    sh.gnd(gnd[0] - 5.08, gnd[1], rot=270)
+    sh.text(25.4, 248.92, "Estrela de massa: PG, LG, SG e o GND do wideband se encontram num ponto e seguem separados até o engate.", 1.27, True)
+    bus_x = 30.48
+    for index, name in enumerate(("PG", "LG", "SG", "GND_WB")):
+        y = 259.08 + index * 7.62
+        tie = sh.part("NetTie_2", "NT", name, at=(48.26, y), fields="none", show_ref=False, show_value=False)
+        sh.wire((bus_x, y), tie.p("1"))
+        sh.wire(tie.p("2"), (tie.p("2")[0] + 5.08, y))
+        sh.label(name, tie.p("2")[0] + 5.08, y, "right")
+        if index == 0:
+            sh.wire((bus_x, y), (bus_x, y - 5.08))
+            sh.gnd(bus_x, y - 5.08)
+        else:
+            sh.wire((bus_x, y), (bus_x, y - 7.62))
+    sh.text(25.4, 292.1,
+            "Tabela de terminais do kit JAVORINE 135PCAS (par macho/fêmea, com capa, sem vedação)\n"
+            "- 6,3 mm: IG1, IGP, PG e os fios grossos de 12 V.\n"
+            "- 4,8 mm: bicos e bobinas. Bitola a confirmar no carro.\n"
+            "- 2,8 mm: sensores, UART, wideband, IACV, NEP e VTEC.\n"
+            "- Cada fio cortado leva um par. A volta é reencaixar no fio original.",
+            1.27)
     return sh
 
 
@@ -1241,7 +1396,10 @@ def build_notes() -> Sheet:
         "- Transistor do MRLY (E7) e o resistor de base.\n"
         "- Tensão do pulso que a bobina aceita (5 V é o padrão FuelTech).\n"
         "- Valores do módulo MakerHero (fixo 5 V ou ajustável; L, diodo e C internos).\n"
-        "- LED da DevKitC no GPIO38 (v1.1) e se a placa é N8R2 de verdade.\n"
+        "- LED da DevKitC no GPIO38 (v1.1): se for o caso, /OE passa para o GPIO48.\n"
+        "- GPIO35 (ADC2) para ler o +5V_SENS, só se a placa for N8R2 de verdade.\n"
+        "- Bitola do terminal 4,8 mm nos bicos e nas bobinas.\n"
+        "- De onde o kit wideband tira o 12 V (aqui é a régua protegida).\n"
         "- Frequência do PWM da IACV e pulsos por volta do NEP.",
         2.0, True, RED)
     return sh
