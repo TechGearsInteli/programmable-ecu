@@ -1,4 +1,7 @@
-"""Gera os esquemáticos da ECU (ESP32-S3 DevKitC-1 N8R2).
+"""Gera os esquemáticos 01–05 da ECU (ESP32-S3 DevKitC-1 N8R2).
+
+O diagrama geral (00) não sai daqui. Ele é docs/diagramas/00-diagrama-geral.d2,
+renderizado com `d2 --layout elk`.
 
 Fontes, e a linha mais recente de fatos.md prevalece:
   docs/docs/pinout-s3-n8r2.md
@@ -404,143 +407,6 @@ def entrada_analogica() -> None:
     finalizar(d, "5  Entrada analógica  —  divisor até 2,8 V", "05-entrada-analogica")
 
 
-def _fio(d: schemdraw.Drawing, x1: float, x2: float, y: float, cor: str) -> None:
-    d += elm.Line(lw=1.7, color=cor).at((x1, y)).to((x2, y))
-
-
-def _moldura(
-    d: schemdraw.Drawing, x: float, y: float, w: float, h: float, titulo: str, acima: bool = False
-) -> None:
-    d += elm.Rect(corner1=(0, 0), corner2=(w, h), ls="--", lw=1.3).at((x, y))
-    if not titulo:
-        return
-    if acima:
-        d += elm.Label().at((x + w / 2, y + h + 0.85)).label(titulo, fontsize=10)
-    else:
-        d += elm.Label().at((x + 0.3, y + h - 0.75)).label(titulo, halign="left", fontsize=10)
-
-
-def diagrama_geral() -> None:
-    """Um desenho só: carro, chicote e a caixa, com os 23 GPIO."""
-    vermelho = "#c0392b"
-    preto = "#1a1a1a"
-    azul = "#1a5276"
-    verde = "#1e8449"
-    ciano = "#00acc1"
-    # texto no carro, cor, texto no S3, classe, etiqueta no driver
-    linhas = [
-        ("+12 V pós-chave\nIG1  E9", vermelho, "régua de 5 A", "pot", ""),
-        ("GND", preto, "GND da caixa", "pot", ""),
-        ("MAP  0–5 V\na confirmar no carro", azul, "GPIO 1   MAP", "sens", ""),
-        ("TPS  0–5 V\na confirmar no carro", azul, "GPIO 2   TPS", "sens", ""),
-        ("CLT  termistor\nECT  B8", azul, "GPIO 4   CLT", "sens", ""),
-        ("IAT  termistor\nB17", azul, "GPIO 5   IAT", "sens", ""),
-        ("wideband  0–5 V\nkit RT LSU 4.9", azul, "GPIO 6   WB", "sens", ""),
-        ("CKP  Hall\nA7", azul, "GPIO 7   CKP", "sens", ""),
-        ("CMP  Hall\nA26", azul, "GPIO 8   CMP", "sens", ""),
-        ("bico 1\na confirmar no carro", verde, "GPIO 9   bico 1", "out", "IRLZ44N"),
-        ("bico 2\na confirmar no carro", verde, "GPIO 10  bico 2", "out", "IRLZ44N"),
-        ("bico 3\na confirmar no carro", verde, "GPIO 11  bico 3", "out", "IRLZ44N"),
-        ("bico 4\na confirmar no carro", verde, "GPIO 12  bico 4", "out", "IRLZ44N"),
-        ("bobina 1\nIGPLS1  A30", verde, "GPIO 13  bobina 1", "out", "74HCT244"),
-        ("bobina 2\nIGPLS2  A29", verde, "GPIO 14  bobina 2", "out", "74HCT244"),
-        ("bobina 3\nIGPLS3  A28", verde, "GPIO 21  bobina 3", "out", "74HCT244"),
-        ("bobina 4\nIGPLS4  A27", verde, "GPIO 47  bobina 4", "out", "74HCT244"),
-        ("", verde, "GPIO 38  /OE", "oe", "pull-up 10 kΩ a 5 V"),
-        ("marcha lenta\nIACV  A12", verde, "GPIO 15  IACV", "out", "IRLZ44N"),
-        ("conta-giros / EPS\nNEP  E26", verde, "GPIO 16  NEP", "out", "IRLZ44N"),
-        ("bomba\nFPR  E10", verde, "GPIO 17  bomba", "out", "IRLZ44N"),
-        ("VTEC\nVTS  B15", verde, "GPIO 18  VTEC", "out", "relé JD1914"),
-        ("ventoinha\nFANC  B6", verde, "GPIO 40  ventoinha", "out", "IRLZ44N"),
-        ("", ciano, "GPIO 41  TX", "uart", ""),
-        ("", ciano, "GPIO 42  RX", "uart", ""),
-    ]
-
-    dy = 1.18
-    y0 = 1.2 + (len(linhas) - 1) * dy + 1.6
-    ys = [y0 - i * dy for i in range(len(linhas))]
-    for i, linha in enumerate(linhas):
-        if linha[3] != "pot":
-            ys[i] -= 1.6
-    primeira_saida = next(i for i, linha in enumerate(linhas) if linha[3] == "out")
-    for i in range(primeira_saida, len(ys)):
-        ys[i] -= 1.35
-
-    def faixa(classe: str, folga_topo: float) -> tuple[float, float]:
-        pontos = [y for y, linha in zip(ys, linhas) if linha[3] == classe]
-        return min(pontos) - 0.7, max(pontos) + folga_topo
-
-    carro = [y for y, linha in zip(ys, linhas) if linha[0]]
-    y_carro_b, y_carro_t = min(carro) - 0.75, max(carro) + 2.3
-    pot_b, pot_t = faixa("pot", 2.3)
-    sens_b, sens_t = faixa("sens", 1.7)
-    out_b, out_t = faixa("out", 1.7)
-    oe_b, oe_t = faixa("oe", 0.55)
-    uart_b, uart_t = faixa("uart", 0.85)
-    s3_b = min(sens_b, out_b, oe_b, uart_b)
-    s3_t = sens_t
-    ecu_b, ecu_t = min(pot_b, s3_b) - 0.4, max(pot_t, s3_t) + 1.3
-
-    d = novo()
-    d.config(inches_per_unit=0.26)
-
-    _moldura(d, 0.15, y_carro_b, 7.7, y_carro_t - y_carro_b, "CARRO", acima=True)
-    _moldura(d, 8.15, y_carro_b, 4.15, y_carro_t - y_carro_b, "CHICOTE", acima=True)
-    d += elm.Label().at((10.22, y_carro_t - 1.15)).label("~30 fios\ncom engate", fontsize=8)
-    _moldura(d, 12.6, ecu_b, 22.3, ecu_t - ecu_b, "ECU TECHGEARS", acima=True)
-    _moldura(d, 13.0, pot_b, 21.5, pot_t - pot_b, "ALIMENTAÇÃO E PROTEÇÃO")
-    d += elm.Label().at((13.3, ys[0] + 0.85)).label(
-        "F1 5 A · 1N5822 · P6KE24CA · 2× LM2576HV · VCC / GND",
-        halign="left",
-        fontsize=8,
-    )
-    drv_b, drv_t = min(out_b, oe_b), max(out_t, oe_t)
-    _moldura(d, 13.0, drv_b, 6.3, drv_t - drv_b, "")
-    d += elm.Label().at((13.35, drv_t - 0.42)).label("DRIVERS", halign="left", fontsize=10)
-    _moldura(d, 19.6, s3_b, 8.4, s3_t - s3_b, "")
-    d += elm.Label().at((19.85, s3_t - 0.4)).label("S3 N8R2", halign="left", fontsize=10)
-    d += elm.Label().at((19.85, s3_t - 1.0)).label("motor, 23 GPIO", halign="left", fontsize=8)
-    _moldura(d, 28.3, uart_b, 6.2, uart_t - uart_b + 0.15, "S3 TELA")
-    d += elm.Label().at((31.4, (uart_b + uart_t) / 2 - 0.05)).label(
-        "Waveshare 4,3\"\nUART 41 / 42",
-        fontsize=8,
-    )
-
-    for (carro_txt, cor, gpio_txt, classe, driver), y in zip(linhas, ys):
-        if carro_txt:
-            d += elm.Label().at((7.55, y)).label(carro_txt, halign="right", fontsize=8)
-            _fio(d, 7.7, 12.55, y, cor)
-        if classe == "pot":
-            _fio(d, 12.55, 33.6, y, cor)
-        elif classe == "sens":
-            _fio(d, 12.55, 19.55, y, cor)
-        elif classe in ("out", "oe"):
-            _fio(d, 12.55 if carro_txt else 13.3, 19.55, y, cor)
-            if driver:
-                d += elm.Label().at((16.15, y + 0.22)).label(driver, fontsize=7)
-        elif classe == "uart":
-            _fio(d, 26.6, 28.25, y, cor)
-        if classe != "pot":
-            d += elm.Label().at((19.85, y)).label(gpio_txt, halign="left", fontsize=8)
-
-    ly = ecu_b - 1.7
-    _moldura(d, 0.15, ly - 0.55, 28.5, 1.45, "LEGENDA")
-    for i, (nome, cor) in enumerate(
-        (("12 V", vermelho), ("GND", preto), ("sensor", azul), ("saída", verde), ("UART", ciano))
-    ):
-        x = 0.5 + i * 5.5
-        _fio(d, x, x + 1.3, ly + 0.1, cor)
-        d += elm.Label().at((x + 1.5, ly + 0.1)).label(nome, halign="left", fontsize=9)
-
-    finalizar(
-        d,
-        "Diagrama geral  —  ECU TechGears e o que interage com ela",
-        "00-diagrama-geral",
-        NOTA
-        + "  Mapa de 23 GPIO (02/12/2026 22:20): /OE do 74HCT244 no GPIO 38, pull-up de 10 kΩ para 5 V.",
-    )
-
-
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     visao_geral()
@@ -548,7 +414,6 @@ def main() -> None:
     canal_bico()
     bobinas()
     entrada_analogica()
-    diagrama_geral()
     print(f"esquematicos em {OUT}")
 
 
