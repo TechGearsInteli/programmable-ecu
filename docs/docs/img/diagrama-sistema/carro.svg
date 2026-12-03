@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2800 868" width="2800" height="868" font-family="Segoe UI, Arial, sans-serif">
+<rect width="2800" height="868" fill="#f7f5f2"/>
+
+  <text x="36" y="40" font-size="28" font-weight="700">Carro, prancha 1 — entradas, fio a fio</text>
+  <text x="36" y="68" font-size="15" fill="#333">Siga a linha colorida da esquerda para a direita. Cada faixa é uma ligação. Pino Honda no meio, GPIO da S3 N8R2 na ponta direita.</text>
+  <g font-size="14">
+    <rect x="36" y="84" width="18" height="12" fill="#1b7a3a"/><text x="60" y="95">sinal de sensor</text>
+    <rect x="210" y="84" width="18" height="12" fill="#c0392b"/><text x="234" y="95">12 V</text>
+    <rect x="300" y="84" width="18" height="12" fill="#d35400"/><text x="324" y="95">5 V</text>
+    <rect x="380" y="84" width="18" height="12" fill="#6c3483"/><text x="404" y="95">3,3 V</text>
+    <rect x="470" y="84" width="18" height="12" fill="#1c2833"/><text x="494" y="95">terra</text>
+    <rect x="560" y="84" width="18" height="12" fill="#1a5276"/><text x="584" y="95">pulso de saída</text>
+    <rect x="740" y="84" width="18" height="12" fill="#0e6655"/><text x="764" y="95">UART</text>
+    <rect x="860" y="82" width="16" height="16" fill="#e7f6ec" stroke="#1b7a3a"/>
+    <text x="882" y="95">já existe no carro</text>
+    <rect x="1080" y="82" width="16" height="16" fill="#eaf3fb" stroke="#1a5276"/>
+    <text x="1102" y="95">a TechGears faz</text>
+    <rect x="1280" y="82" width="16" height="16" fill="#fff8d6" stroke="#8a6d00" stroke-dasharray="4 3"/>
+    <text x="1302" y="95">a confirmar no carro</text>
+  </g>
+  <text x="36" y="122" font-size="13" fill="#6b4e00">Avisos: emenda com a bateria desconectada. Lâmpada antes de bico ou bobina. 12 V nunca no GPIO. Pull-down de 10 kΩ em todo gate e em toda entrada do 74HCT244.</text>
+  <text x="36" y="140" font-size="13" fill="#6b4e00">Analógicos com teto ~2,8 V. Não usar strapping 0, 3, 45, 46, USB 19 e 20, UART0 43 e 44, nem o LED 48. O 38 é o /OE do 74HCT244 (conferir se é o LED na v1.1). Lata: conferir WROOM-1 N8R2. Se vier N16R8 ou N8R8, avisar.</text>
+  <text x="36" y="158" font-size="13" fill="#6b4e00">O desenho mostra os pinos novos da S3 N8R2. O firmware ainda está nos pinos antigos da ESP32 clássica. O Lucas atualiza isso num PR só de código, depois.</text>
+<text x="36" y="168" font-size="13" font-weight="700" fill="#555">Motor e sensores</text>
+<text x="700" y="168" font-size="13" font-weight="700" fill="#555">Chicote e plugues A 31, B 24, E 31</text>
+<text x="1180" y="168" font-size="13" font-weight="700" fill="#555">Nossa caixa — condicionamento</text>
+<text x="1860" y="168" font-size="13" font-weight="700" fill="#555">Nossa caixa — ESP32-S3 DevKitC-1 N8R2</text>
+<rect x="2100" y="78" width="640" height="28" rx="4" fill="#d5d8dc" stroke="#2c3e50"/>
+<text x="2112" y="98" font-size="16" font-weight="700">Placa calculadora: ESP32-S3 DevKitC-1 N8R2. Lata a conferir: WROOM-1 N8R2.</text>
+<rect x="36" y="196" width="620" height="68" rx="8" fill="#e7f6ec" stroke="#1b7a3a" />
+<text x="50" y="222" font-size="16" font-weight="700">CKP Hall, 3 fios</text>
+<text x="50" y="244" font-size="13">sinal, fio BLU no manual</text>
+<text x="466" y="224" font-size="12" fill="#555">já existe no carro</text>
+<rect x="700" y="196" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="224" font-size="16" font-weight="700">Plugue A, pino A7</text>
+<text x="714" y="246" font-size="13">conector 3P do sensor, pino 2</text>
+<rect x="1180" y="196" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="224" font-size="15" font-weight="700">Pull-up 3,3 V, série e clamp</text>
+<text x="1194" y="246" font-size="13">não reusa o pull-up de 5 V da Honda</text>
+<rect x="1868" y="196" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="224" font-size="16" font-weight="700">GPIO 7, entrada digital</text>
+<text x="1882" y="246" font-size="13">ESP32-S3 DevKitC-1 N8R2</text>
+<path d="M 52 260 H 2660" fill="none" stroke="#1b7a3a" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="260" r="6" fill="#1b7a3a"/>
+<circle cx="2660" cy="260" r="6" fill="#1b7a3a"/>
+<text x="1000" y="220" font-size="14" font-weight="700" fill="#1b7a3a">A7</text>
+<text x="2420" y="220" font-size="14" font-weight="700" fill="#1b7a3a">GPIO 7</text>
+<rect x="36" y="282" width="620" height="68" rx="8" fill="#e7f6ec" stroke="#1b7a3a" />
+<text x="50" y="308" font-size="16" font-weight="700">CMP / TDC Hall, 3 fios</text>
+<text x="50" y="330" font-size="13">sinal, fio GRN no manual</text>
+<text x="466" y="310" font-size="12" fill="#555">já existe no carro</text>
+<rect x="700" y="282" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="310" font-size="16" font-weight="700">Plugue A, pino A26</text>
+<text x="714" y="332" font-size="13">conector 3P do sensor, pino 1</text>
+<rect x="1180" y="282" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="310" font-size="15" font-weight="700">Pull-up 3,3 V, série e clamp</text>
+<text x="1194" y="332" font-size="13">mesmo tratamento do CKP</text>
+<rect x="1868" y="282" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="310" font-size="16" font-weight="700">GPIO 8, entrada digital</text>
+<text x="1882" y="332" font-size="13">ESP32-S3 DevKitC-1 N8R2</text>
+<path d="M 52 346 H 2660" fill="none" stroke="#1b7a3a" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="346" r="6" fill="#1b7a3a"/>
+<circle cx="2660" cy="346" r="6" fill="#1b7a3a"/>
+<text x="1000" y="306" font-size="14" font-weight="700" fill="#1b7a3a">A26</text>
+<text x="2420" y="306" font-size="14" font-weight="700" fill="#1b7a3a">GPIO 8</text>
+<rect x="36" y="368" width="620" height="68" rx="8" fill="#e7f6ec" stroke="#1b7a3a" />
+<text x="50" y="394" font-size="16" font-weight="700">MAP 0–5 V</text>
+<text x="50" y="416" font-size="13">sinal RED/GRN no manual</text>
+<text x="466" y="396" font-size="12" fill="#555">já existe no carro</text>
+<rect x="700" y="368" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="396" font-size="16" font-weight="700">Plugue A, pino A19</text>
+<text x="714" y="418" font-size="13">tabela L15A6, conector A</text>
+<rect x="1180" y="368" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="396" font-size="15" font-weight="700">Divisor + proteção, teto ~2,8 V</text>
+<text x="1194" y="418" font-size="13">ADC1, preciso só até ~2,9 V</text>
+<rect x="1868" y="368" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="396" font-size="16" font-weight="700">GPIO 1, ADC1</text>
+<text x="1882" y="418" font-size="13">máx. ~2,8 V no pino</text>
+<path d="M 52 432 H 2660" fill="none" stroke="#1b7a3a" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="432" r="6" fill="#1b7a3a"/>
+<circle cx="2660" cy="432" r="6" fill="#1b7a3a"/>
+<text x="1000" y="392" font-size="14" font-weight="700" fill="#1b7a3a">A19</text>
+<text x="2420" y="392" font-size="14" font-weight="700" fill="#1b7a3a">GPIO 1</text>
+<rect x="36" y="454" width="620" height="68" rx="8" fill="#e7f6ec" stroke="#1b7a3a" />
+<text x="50" y="480" font-size="16" font-weight="700">TPS 0–5 V</text>
+<text x="50" y="502" font-size="13">sinal RED/BLK no manual</text>
+<text x="466" y="482" font-size="12" fill="#555">já existe no carro</text>
+<rect x="700" y="454" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="482" font-size="16" font-weight="700">Plugue A, pino A15</text>
+<text x="714" y="504" font-size="13">tabela L15A6, conector A</text>
+<rect x="1180" y="454" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="482" font-size="15" font-weight="700">Divisor + proteção, teto ~2,8 V</text>
+<text x="1194" y="504" font-size="13">acelerador a cabo, sem ETCS</text>
+<rect x="1868" y="454" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="482" font-size="16" font-weight="700">GPIO 2, ADC1</text>
+<text x="1882" y="504" font-size="13">máx. ~2,8 V no pino</text>
+<path d="M 52 518 H 2660" fill="none" stroke="#1b7a3a" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="518" r="6" fill="#1b7a3a"/>
+<circle cx="2660" cy="518" r="6" fill="#1b7a3a"/>
+<text x="1000" y="478" font-size="14" font-weight="700" fill="#1b7a3a">A15</text>
+<text x="2420" y="478" font-size="14" font-weight="700" fill="#1b7a3a">GPIO 2</text>
+<rect x="36" y="540" width="620" height="68" rx="8" fill="#e7f6ec" stroke="#1b7a3a" />
+<text x="50" y="566" font-size="16" font-weight="700">CLT, termistor 2 fios</text>
+<text x="50" y="588" font-size="13">manual chama de ECT</text>
+<text x="466" y="568" font-size="12" fill="#555">já existe no carro</text>
+<rect x="700" y="540" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="568" font-size="16" font-weight="700">Plugue B, pino B8</text>
+<text x="714" y="590" font-size="13">fio RED/WHT no manual</text>
+<rect x="1180" y="540" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="568" font-size="15" font-weight="700">Pull-up 3,3 V + proteção</text>
+<text x="1194" y="590" font-size="13">sem segundo divisor, teto ~2,8 V</text>
+<rect x="1868" y="540" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="568" font-size="16" font-weight="700">GPIO 4, ADC1</text>
+<text x="1882" y="590" font-size="13">nome no desenho: CLT</text>
+<path d="M 52 604 H 2660" fill="none" stroke="#1b7a3a" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="604" r="6" fill="#1b7a3a"/>
+<circle cx="2660" cy="604" r="6" fill="#1b7a3a"/>
+<text x="1000" y="564" font-size="14" font-weight="700" fill="#1b7a3a">B8</text>
+<text x="2420" y="564" font-size="14" font-weight="700" fill="#1b7a3a">GPIO 4</text>
+<rect x="36" y="626" width="620" height="68" rx="8" fill="#e7f6ec" stroke="#1b7a3a" />
+<text x="50" y="652" font-size="16" font-weight="700">IAT, termistor 2 fios</text>
+<text x="50" y="674" font-size="13">sinal RED/YEL no manual</text>
+<text x="466" y="654" font-size="12" fill="#555">já existe no carro</text>
+<rect x="700" y="626" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="654" font-size="16" font-weight="700">Plugue B, pino B17</text>
+<text x="714" y="676" font-size="13">tabela L15A6, conector B</text>
+<rect x="1180" y="626" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="654" font-size="15" font-weight="700">Pull-up 3,3 V + proteção</text>
+<text x="1194" y="676" font-size="13">sem segundo divisor, teto ~2,8 V</text>
+<rect x="1868" y="626" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="654" font-size="16" font-weight="700">GPIO 5, ADC1</text>
+<text x="1882" y="676" font-size="13">mesmo tratamento do CLT</text>
+<path d="M 52 690 H 2660" fill="none" stroke="#1b7a3a" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="690" r="6" fill="#1b7a3a"/>
+<circle cx="2660" cy="690" r="6" fill="#1b7a3a"/>
+<text x="1000" y="650" font-size="14" font-weight="700" fill="#1b7a3a">B17</text>
+<text x="2420" y="650" font-size="14" font-weight="700" fill="#1b7a3a">GPIO 5</text>
+<rect x="36" y="712" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276" />
+<text x="50" y="738" font-size="16" font-weight="700">Wideband RT LSU 4.9</text>
+<text x="50" y="760" font-size="13">kit nosso, fora do plugue</text>
+<text x="466" y="740" font-size="12" fill="#555">a TechGears faz</text>
+<rect x="700" y="712" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="740" font-size="16" font-weight="700">Não passa no plugue Honda</text>
+<text x="714" y="762" font-size="13">controlador entrega 0–5 V</text>
+<rect x="1180" y="712" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="740" font-size="15" font-weight="700">Divisor + proteção, teto ~2,8 V</text>
+<text x="1194" y="762" font-size="13">leitura, não aprende o mapa</text>
+<rect x="1868" y="712" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="740" font-size="16" font-weight="700">GPIO 6, ADC1</text>
+<text x="1882" y="762" font-size="13">máx. ~2,8 V no pino</text>
+<path d="M 52 776 H 2660" fill="none" stroke="#1b7a3a" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="776" r="6" fill="#1b7a3a"/>
+<circle cx="2660" cy="776" r="6" fill="#1b7a3a"/>
+<text x="1000" y="736" font-size="14" font-weight="700" fill="#1b7a3a">sem pino Honda</text>
+<text x="2420" y="736" font-size="14" font-weight="700" fill="#1b7a3a">GPIO 6</text>
+</svg>

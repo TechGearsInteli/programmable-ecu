@@ -1,0 +1,373 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2800 1900" width="2800" height="1900" font-family="Segoe UI, Arial, sans-serif">
+<rect width="2800" height="1900" fill="#f7f5f2"/>
+
+  <text x="36" y="40" font-size="28" font-weight="700">Mesa — fio a fio, mesmos GPIOs da S3 N8R2</text>
+  <text x="36" y="68" font-size="15" fill="#333">Sem plugue Honda. O segundo DevKit é a reserva e só gera a roda 12+1. O firmware motor-bench ainda lê pots nos GPIO 35, 33, 32 e 34 e não acende lâmpada.</text>
+  <g font-size="14">
+    <rect x="36" y="84" width="18" height="12" fill="#1b7a3a"/><text x="60" y="95">sinal de sensor</text>
+    <rect x="210" y="84" width="18" height="12" fill="#c0392b"/><text x="234" y="95">12 V</text>
+    <rect x="300" y="84" width="18" height="12" fill="#d35400"/><text x="324" y="95">5 V</text>
+    <rect x="380" y="84" width="18" height="12" fill="#6c3483"/><text x="404" y="95">3,3 V</text>
+    <rect x="470" y="84" width="18" height="12" fill="#1c2833"/><text x="494" y="95">terra</text>
+    <rect x="560" y="84" width="18" height="12" fill="#1a5276"/><text x="584" y="95">pulso de saída</text>
+    <rect x="740" y="84" width="18" height="12" fill="#0e6655"/><text x="764" y="95">UART</text>
+    <rect x="860" y="82" width="16" height="16" fill="#e7f6ec" stroke="#1b7a3a"/>
+    <text x="882" y="95">já existe no carro</text>
+    <rect x="1080" y="82" width="16" height="16" fill="#eaf3fb" stroke="#1a5276"/>
+    <text x="1102" y="95">a TechGears faz</text>
+    <rect x="1280" y="82" width="16" height="16" fill="#fff8d6" stroke="#8a6d00" stroke-dasharray="4 3"/>
+    <text x="1302" y="95">a confirmar no carro</text>
+  </g>
+  <text x="36" y="122" font-size="13" fill="#6b4e00">Avisos: emenda com a bateria desconectada. Lâmpada antes de bico ou bobina. 12 V nunca no GPIO. Pull-down de 10 kΩ em todo gate e em toda entrada do 74HCT244.</text>
+  <text x="36" y="140" font-size="13" fill="#6b4e00">Analógicos com teto ~2,8 V. Não usar strapping 0, 3, 45, 46, USB 19 e 20, UART0 43 e 44, nem o LED 48. O 38 é o /OE do 74HCT244 (conferir se é o LED na v1.1). Lata: conferir WROOM-1 N8R2. Se vier N16R8 ou N8R8, avisar.</text>
+  <text x="36" y="158" font-size="13" fill="#6b4e00">O desenho mostra os pinos novos da S3 N8R2. O firmware ainda está nos pinos antigos da ESP32 clássica. O Lucas atualiza isso num PR só de código, depois.</text>
+<text x="36" y="168" font-size="13" font-weight="700" fill="#555">Origem na mesa</text>
+<text x="700" y="168" font-size="13" font-weight="700" fill="#555">Meio do fio</text>
+<text x="1180" y="168" font-size="13" font-weight="700" fill="#555">Condicionamento ou driver</text>
+<text x="1860" y="168" font-size="13" font-weight="700" fill="#555">ESP32-S3 DevKitC-1 N8R2 calculadora, ou a peça</text>
+<rect x="2100" y="78" width="640" height="28" rx="4" fill="#d5d8dc" stroke="#2c3e50"/>
+<text x="2112" y="98" font-size="16" font-weight="700">Placa calculadora: ESP32-S3 DevKitC-1 N8R2. Lata a conferir: WROOM-1 N8R2.</text>
+<rect x="36" y="196" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276" />
+<text x="50" y="222" font-size="16" font-weight="700">Segundo S3 N8R2, reserva</text>
+<text x="50" y="244" font-size="13">simula a roda 12+1</text>
+<text x="466" y="224" font-size="12" fill="#555">a TechGears faz</text>
+<rect x="700" y="196" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="224" font-size="16" font-weight="700">Pulso 3,3 V, nunca 12 V</text>
+<text x="714" y="246" font-size="13">não é 60-2 nem medição do Fit</text>
+<rect x="1180" y="196" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="224" font-size="15" font-weight="700">Condicionamento do CKP, ou direto</text>
+<text x="1194" y="246" font-size="13">padrão de firmware, fácil de trocar</text>
+<rect x="1868" y="196" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="224" font-size="16" font-weight="700">GPIO 7 da calculadora</text>
+<text x="1882" y="246" font-size="13">mesmo pino do CKP do carro</text>
+<path d="M 52 260 H 2660" fill="none" stroke="#1b7a3a" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="260" r="6" fill="#1b7a3a"/>
+<circle cx="2660" cy="260" r="6" fill="#1b7a3a"/>
+<text x="1000" y="220" font-size="14" font-weight="700" fill="#1b7a3a">pulso 3,3 V</text>
+<text x="2420" y="220" font-size="14" font-weight="700" fill="#1b7a3a">GPIO 7</text>
+<rect x="36" y="282" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276" />
+<text x="50" y="308" font-size="16" font-weight="700">Segundo pulso, opcional</text>
+<text x="50" y="330" font-size="13">proposto, não é exigência da mesa</text>
+<text x="466" y="310" font-size="12" fill="#555">a TechGears faz</text>
+<rect x="700" y="282" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="310" font-size="16" font-weight="700">Comando simulado</text>
+<text x="714" y="332" font-size="13">pode ficar desligado</text>
+<rect x="1180" y="282" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="310" font-size="15" font-weight="700">Mesmo cuidado do CMP</text>
+<text x="1194" y="332" font-size="13">nunca 12 V</text>
+<rect x="1868" y="282" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="310" font-size="16" font-weight="700">GPIO 8 da calculadora</text>
+<text x="1882" y="332" font-size="13">marcado como proposto</text>
+<path d="M 52 346 H 2660" fill="none" stroke="#1b7a3a" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="346" r="6" fill="#1b7a3a"/>
+<circle cx="2660" cy="346" r="6" fill="#1b7a3a"/>
+<text x="1000" y="306" font-size="14" font-weight="700" fill="#1b7a3a">opcional</text>
+<text x="2420" y="306" font-size="14" font-weight="700" fill="#1b7a3a">GPIO 8</text>
+<rect x="36" y="368" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276" />
+<text x="50" y="394" font-size="16" font-weight="700">Pot 10 kΩ MAP</text>
+<text x="50" y="416" font-size="13">pontas em 3,3 V e GND</text>
+<text x="466" y="396" font-size="12" fill="#555">a TechGears faz</text>
+<rect x="700" y="368" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="396" font-size="16" font-weight="700">Não é o sensor do Fit</text>
+<text x="714" y="418" font-size="13">faixa antiga 150–3150 mV não é alvo</text>
+<rect x="1180" y="368" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="396" font-size="15" font-weight="700">Limitar a ~2,8 V</text>
+<text x="1194" y="418" font-size="13">ADC preciso só até ~2,9 V</text>
+<rect x="1868" y="368" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="396" font-size="16" font-weight="700">GPIO 1</text>
+<text x="1882" y="418" font-size="13">ADC1</text>
+<path d="M 52 432 H 2660" fill="none" stroke="#1b7a3a" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="432" r="6" fill="#1b7a3a"/>
+<circle cx="2660" cy="432" r="6" fill="#1b7a3a"/>
+<text x="1000" y="392" font-size="14" font-weight="700" fill="#1b7a3a">pot MAP</text>
+<text x="2420" y="392" font-size="14" font-weight="700" fill="#1b7a3a">GPIO 1</text>
+<rect x="36" y="454" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276" />
+<text x="50" y="480" font-size="16" font-weight="700">Pot 10 kΩ TPS</text>
+<text x="50" y="502" font-size="13">pontas em 3,3 V e GND</text>
+<text x="466" y="482" font-size="12" fill="#555">a TechGears faz</text>
+<rect x="700" y="454" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="482" font-size="16" font-weight="700">Não é o sensor do Fit</text>
+<text x="714" y="504" font-size="13">sem plugue Honda na mesa</text>
+<rect x="1180" y="454" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="482" font-size="15" font-weight="700">Limitar a ~2,8 V</text>
+<text x="1194" y="504" font-size="13">não usar a faixa do pot antigo</text>
+<rect x="1868" y="454" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="482" font-size="16" font-weight="700">GPIO 2</text>
+<text x="1882" y="504" font-size="13">ADC1</text>
+<path d="M 52 518 H 2660" fill="none" stroke="#1b7a3a" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="518" r="6" fill="#1b7a3a"/>
+<circle cx="2660" cy="518" r="6" fill="#1b7a3a"/>
+<text x="1000" y="478" font-size="14" font-weight="700" fill="#1b7a3a">pot TPS</text>
+<text x="2420" y="478" font-size="14" font-weight="700" fill="#1b7a3a">GPIO 2</text>
+<rect x="36" y="540" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276" />
+<text x="50" y="566" font-size="16" font-weight="700">Pot 10 kΩ temperatura</text>
+<text x="50" y="588" font-size="13">no lugar do CLT</text>
+<text x="466" y="568" font-size="12" fill="#555">a TechGears faz</text>
+<rect x="700" y="540" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="568" font-size="16" font-weight="700">Não é o sensor do Fit</text>
+<text x="714" y="590" font-size="13">sem plugue Honda na mesa</text>
+<rect x="1180" y="540" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="568" font-size="15" font-weight="700">Limitar a ~2,8 V</text>
+<text x="1194" y="590" font-size="13">nome do canal: CLT</text>
+<rect x="1868" y="540" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="568" font-size="16" font-weight="700">GPIO 4</text>
+<text x="1882" y="590" font-size="13">ADC1</text>
+<path d="M 52 604 H 2660" fill="none" stroke="#1b7a3a" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="604" r="6" fill="#1b7a3a"/>
+<circle cx="2660" cy="604" r="6" fill="#1b7a3a"/>
+<text x="1000" y="564" font-size="14" font-weight="700" fill="#1b7a3a">pot CLT</text>
+<text x="2420" y="564" font-size="14" font-weight="700" fill="#1b7a3a">GPIO 4</text>
+<rect x="36" y="626" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276" />
+<text x="50" y="652" font-size="16" font-weight="700">GPIO 9</text>
+<text x="50" y="674" font-size="13">pull-down 10 kΩ no gate</text>
+<text x="466" y="654" font-size="12" fill="#555">a TechGears faz</text>
+<rect x="700" y="626" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="654" font-size="16" font-weight="700">MOSFET ou TIP122 de teste</text>
+<text x="714" y="676" font-size="13">1 TIP122 que já existe não é o driver final</text>
+<rect x="1180" y="626" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="654" font-size="15" font-weight="700">Resistor + lâmpada ou LED</text>
+<text x="1194" y="676" font-size="13">lâmpada antes do bico de verdade</text>
+<rect x="1868" y="626" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="654" font-size="16" font-weight="700">Lâmpada bico 1</text>
+<text x="1882" y="676" font-size="13">não é o bico do Fit</text>
+<path d="M 52 690 H 2660" fill="none" stroke="#1a5276" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="690" r="6" fill="#1a5276"/>
+<circle cx="2660" cy="690" r="6" fill="#1a5276"/>
+<text x="1000" y="650" font-size="14" font-weight="700" fill="#1a5276">GPIO 9</text>
+<text x="2420" y="650" font-size="14" font-weight="700" fill="#1a5276">lâmpada 1</text>
+<rect x="36" y="712" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276" />
+<text x="50" y="738" font-size="16" font-weight="700">GPIO 10</text>
+<text x="50" y="760" font-size="13">pull-down 10 kΩ no gate</text>
+<text x="466" y="740" font-size="12" fill="#555">a TechGears faz</text>
+<rect x="700" y="712" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="740" font-size="16" font-weight="700">Driver de teste</text>
+<text x="714" y="762" font-size="13">IRLZ44N é o alvo, não o TIP122</text>
+<rect x="1180" y="712" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="740" font-size="15" font-weight="700">Resistor + lâmpada ou LED</text>
+<text x="1194" y="762" font-size="13">lâmpada antes do bico</text>
+<rect x="1868" y="712" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="740" font-size="16" font-weight="700">Lâmpada bico 2</text>
+<text x="1882" y="762" font-size="13"></text>
+<path d="M 52 776 H 2660" fill="none" stroke="#1a5276" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="776" r="6" fill="#1a5276"/>
+<circle cx="2660" cy="776" r="6" fill="#1a5276"/>
+<text x="1000" y="736" font-size="14" font-weight="700" fill="#1a5276">GPIO 10</text>
+<text x="2420" y="736" font-size="14" font-weight="700" fill="#1a5276">lâmpada 2</text>
+<rect x="36" y="798" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276" />
+<text x="50" y="824" font-size="16" font-weight="700">GPIO 11</text>
+<text x="50" y="846" font-size="13">pull-down 10 kΩ no gate</text>
+<text x="466" y="826" font-size="12" fill="#555">a TechGears faz</text>
+<rect x="700" y="798" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="826" font-size="16" font-weight="700">Driver de teste</text>
+<text x="714" y="848" font-size="13"></text>
+<rect x="1180" y="798" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="826" font-size="15" font-weight="700">Resistor + lâmpada ou LED</text>
+<text x="1194" y="848" font-size="13"></text>
+<rect x="1868" y="798" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="826" font-size="16" font-weight="700">Lâmpada bico 3</text>
+<text x="1882" y="848" font-size="13"></text>
+<path d="M 52 862 H 2660" fill="none" stroke="#1a5276" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="862" r="6" fill="#1a5276"/>
+<circle cx="2660" cy="862" r="6" fill="#1a5276"/>
+<text x="1000" y="822" font-size="14" font-weight="700" fill="#1a5276">GPIO 11</text>
+<text x="2420" y="822" font-size="14" font-weight="700" fill="#1a5276">lâmpada 3</text>
+<rect x="36" y="884" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276" />
+<text x="50" y="910" font-size="16" font-weight="700">GPIO 12</text>
+<text x="50" y="932" font-size="13">pull-down 10 kΩ no gate</text>
+<text x="466" y="912" font-size="12" fill="#555">a TechGears faz</text>
+<rect x="700" y="884" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="912" font-size="16" font-weight="700">Driver de teste</text>
+<text x="714" y="934" font-size="13"></text>
+<rect x="1180" y="884" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="912" font-size="15" font-weight="700">Resistor + lâmpada ou LED</text>
+<text x="1194" y="934" font-size="13"></text>
+<rect x="1868" y="884" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="912" font-size="16" font-weight="700">Lâmpada bico 4</text>
+<text x="1882" y="934" font-size="13"></text>
+<path d="M 52 948 H 2660" fill="none" stroke="#1a5276" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="948" r="6" fill="#1a5276"/>
+<circle cx="2660" cy="948" r="6" fill="#1a5276"/>
+<text x="1000" y="908" font-size="14" font-weight="700" fill="#1a5276">GPIO 12</text>
+<text x="2420" y="908" font-size="14" font-weight="700" fill="#1a5276">lâmpada 4</text>
+<rect x="36" y="970" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276" />
+<text x="50" y="996" font-size="16" font-weight="700">GPIO 13</text>
+<text x="50" y="1018" font-size="13">pull-down 10 kΩ na entrada</text>
+<text x="466" y="998" font-size="12" fill="#555">a TechGears faz</text>
+<rect x="700" y="970" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="998" font-size="16" font-weight="700">74HCT244, ou lâmpada direta em teste</text>
+<text x="714" y="1020" font-size="13">o buffer é o alvo do carro</text>
+<rect x="1180" y="970" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="998" font-size="15" font-weight="700">Resistor + lâmpada ou LED</text>
+<text x="1194" y="1020" font-size="13">lâmpada antes da bobina</text>
+<rect x="1868" y="970" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="998" font-size="16" font-weight="700">Lâmpada bobina 1</text>
+<text x="1882" y="1020" font-size="13"></text>
+<path d="M 52 1034 H 2660" fill="none" stroke="#1a5276" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="1034" r="6" fill="#1a5276"/>
+<circle cx="2660" cy="1034" r="6" fill="#1a5276"/>
+<text x="1000" y="994" font-size="14" font-weight="700" fill="#1a5276">GPIO 13</text>
+<text x="2420" y="994" font-size="14" font-weight="700" fill="#1a5276">lâmpada 5</text>
+<rect x="36" y="1056" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276" />
+<text x="50" y="1082" font-size="16" font-weight="700">GPIO 14</text>
+<text x="50" y="1104" font-size="13">pull-down 10 kΩ</text>
+<text x="466" y="1084" font-size="12" fill="#555">a TechGears faz</text>
+<rect x="700" y="1056" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="1084" font-size="16" font-weight="700">Driver de teste</text>
+<text x="714" y="1106" font-size="13"></text>
+<rect x="1180" y="1056" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="1084" font-size="15" font-weight="700">Resistor + lâmpada ou LED</text>
+<text x="1194" y="1106" font-size="13"></text>
+<rect x="1868" y="1056" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="1084" font-size="16" font-weight="700">Lâmpada bobina 2</text>
+<text x="1882" y="1106" font-size="13"></text>
+<path d="M 52 1120 H 2660" fill="none" stroke="#1a5276" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="1120" r="6" fill="#1a5276"/>
+<circle cx="2660" cy="1120" r="6" fill="#1a5276"/>
+<text x="1000" y="1080" font-size="14" font-weight="700" fill="#1a5276">GPIO 14</text>
+<text x="2420" y="1080" font-size="14" font-weight="700" fill="#1a5276">lâmpada 6</text>
+<rect x="36" y="1142" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276" />
+<text x="50" y="1168" font-size="16" font-weight="700">GPIO 21</text>
+<text x="50" y="1190" font-size="13">pull-down 10 kΩ</text>
+<text x="466" y="1170" font-size="12" fill="#555">a TechGears faz</text>
+<rect x="700" y="1142" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="1170" font-size="16" font-weight="700">Driver de teste</text>
+<text x="714" y="1192" font-size="13"></text>
+<rect x="1180" y="1142" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="1170" font-size="15" font-weight="700">Resistor + lâmpada ou LED</text>
+<text x="1194" y="1192" font-size="13"></text>
+<rect x="1868" y="1142" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="1170" font-size="16" font-weight="700">Lâmpada bobina 3</text>
+<text x="1882" y="1192" font-size="13"></text>
+<path d="M 52 1206 H 2660" fill="none" stroke="#1a5276" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="1206" r="6" fill="#1a5276"/>
+<circle cx="2660" cy="1206" r="6" fill="#1a5276"/>
+<text x="1000" y="1166" font-size="14" font-weight="700" fill="#1a5276">GPIO 21</text>
+<text x="2420" y="1166" font-size="14" font-weight="700" fill="#1a5276">lâmpada 7</text>
+<rect x="36" y="1228" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276" />
+<text x="50" y="1254" font-size="16" font-weight="700">GPIO 47</text>
+<text x="50" y="1276" font-size="13">pull-down 10 kΩ</text>
+<text x="466" y="1256" font-size="12" fill="#555">a TechGears faz</text>
+<rect x="700" y="1228" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="1256" font-size="16" font-weight="700">Driver de teste</text>
+<text x="714" y="1278" font-size="13">não usar o LED 48; o 38 é o /OE</text>
+<rect x="1180" y="1228" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="1256" font-size="15" font-weight="700">Resistor + lâmpada ou LED</text>
+<text x="1194" y="1278" font-size="13"></text>
+<rect x="1868" y="1228" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="1256" font-size="16" font-weight="700">Lâmpada bobina 4</text>
+<text x="1882" y="1278" font-size="13"></text>
+<path d="M 52 1292 H 2660" fill="none" stroke="#1a5276" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="1292" r="6" fill="#1a5276"/>
+<circle cx="2660" cy="1292" r="6" fill="#1a5276"/>
+<text x="1000" y="1252" font-size="14" font-weight="700" fill="#1a5276">GPIO 47</text>
+<text x="2420" y="1252" font-size="14" font-weight="700" fill="#1a5276">lâmpada 8</text>
+<rect x="36" y="1314" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276" />
+<text x="50" y="1340" font-size="16" font-weight="700">GPIO 41 TX</text>
+<text x="50" y="1362" font-size="13">3,3 V</text>
+<text x="466" y="1342" font-size="12" fill="#555">a TechGears faz</text>
+<rect x="700" y="1314" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="1342" font-size="16" font-weight="700">Três fios</text>
+<text x="714" y="1364" font-size="13">igual ao carro</text>
+<rect x="1180" y="1314" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="1342" font-size="15" font-weight="700">RX da Waveshare</text>
+<text x="1194" y="1364" font-size="13">GPIO 18 no board.h, a confirmar</text>
+<rect x="1868" y="1314" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="1342" font-size="16" font-weight="700">Tela ou simulador LVGL</text>
+<text x="1882" y="1364" font-size="13">se a tela ainda não estiver na mesa</text>
+<path d="M 52 1378 H 2660" fill="none" stroke="#0e6655" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="1378" r="6" fill="#0e6655"/>
+<circle cx="2660" cy="1378" r="6" fill="#0e6655"/>
+<text x="1000" y="1338" font-size="14" font-weight="700" fill="#0e6655">GPIO 41</text>
+<text x="2420" y="1338" font-size="14" font-weight="700" fill="#0e6655">tela RX</text>
+<rect x="36" y="1400" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276" />
+<text x="50" y="1426" font-size="16" font-weight="700">GPIO 42 RX</text>
+<text x="50" y="1448" font-size="13">3,3 V</text>
+<text x="466" y="1428" font-size="12" fill="#555">a TechGears faz</text>
+<rect x="700" y="1400" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="1428" font-size="16" font-weight="700">20 mensagens/s</text>
+<text x="714" y="1450" font-size="13"></text>
+<rect x="1180" y="1400" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="1428" font-size="15" font-weight="700">TX da Waveshare</text>
+<text x="1194" y="1450" font-size="13">GPIO 17 no board.h, a confirmar</text>
+<rect x="1868" y="1400" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="1428" font-size="16" font-weight="700">Tela ou simulador LVGL</text>
+<text x="1882" y="1450" font-size="13"></text>
+<path d="M 52 1464 H 2660" fill="none" stroke="#0e6655" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="1464" r="6" fill="#0e6655"/>
+<circle cx="2660" cy="1464" r="6" fill="#0e6655"/>
+<text x="1000" y="1424" font-size="14" font-weight="700" fill="#0e6655">GPIO 42</text>
+<text x="2420" y="1424" font-size="14" font-weight="700" fill="#0e6655">tela TX</text>
+<rect x="36" y="1486" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276" />
+<text x="50" y="1512" font-size="16" font-weight="700">GND calculadora</text>
+<text x="50" y="1534" font-size="13">terceiro fio</text>
+<text x="466" y="1514" font-size="12" fill="#555">a TechGears faz</text>
+<rect x="700" y="1486" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="1514" font-size="16" font-weight="700">Sem 12 V</text>
+<text x="714" y="1536" font-size="13">sem fio de lâmpada na tela</text>
+<rect x="1180" y="1486" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="1514" font-size="15" font-weight="700">GND da tela</text>
+<text x="1194" y="1536" font-size="13"></text>
+<rect x="1868" y="1486" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="1514" font-size="16" font-weight="700">Waveshare ou simulador</text>
+<text x="1882" y="1536" font-size="13"></text>
+<path d="M 52 1550 H 2660" fill="none" stroke="#1c2833" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="1550" r="6" fill="#1c2833"/>
+<circle cx="2660" cy="1550" r="6" fill="#1c2833"/>
+<text x="1000" y="1510" font-size="14" font-weight="700" fill="#1c2833">GND</text>
+<text x="2420" y="1510" font-size="14" font-weight="700" fill="#1c2833">GND</text>
+<rect x="36" y="1572" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276" />
+<text x="50" y="1598" font-size="16" font-weight="700">USB notebook</text>
+<text x="50" y="1620" font-size="13">não simula o carro</text>
+<text x="466" y="1600" font-size="12" fill="#555">a TechGears faz</text>
+<rect x="700" y="1572" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="1600" font-size="16" font-weight="700">Grava e vê dados</text>
+<text x="714" y="1622" font-size="13">não é calibrador</text>
+<rect x="1180" y="1572" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="1600" font-size="15" font-weight="700">USB da calculadora S3 N8R2</text>
+<text x="1194" y="1622" font-size="13"></text>
+<rect x="1868" y="1572" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="1600" font-size="16" font-weight="700">DevKit do motor</text>
+<text x="1882" y="1622" font-size="13"></text>
+<path d="M 52 1636 H 2660" fill="none" stroke="#d35400" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="1636" r="6" fill="#d35400"/>
+<circle cx="2660" cy="1636" r="6" fill="#d35400"/>
+<text x="1000" y="1596" font-size="14" font-weight="700" fill="#d35400">USB</text>
+<text x="2420" y="1596" font-size="14" font-weight="700" fill="#d35400">calculadora</text>
+<rect x="36" y="1658" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276" />
+<text x="50" y="1684" font-size="16" font-weight="700">USB notebook</text>
+<text x="50" y="1706" font-size="13">não simula o carro</text>
+<text x="466" y="1686" font-size="12" fill="#555">a TechGears faz</text>
+<rect x="700" y="1658" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="1686" font-size="16" font-weight="700">Grava e vê dados</text>
+<text x="714" y="1708" font-size="13"></text>
+<rect x="1180" y="1658" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="1686" font-size="15" font-weight="700">USB da tela</text>
+<text x="1194" y="1708" font-size="13"></text>
+<rect x="1868" y="1658" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="1686" font-size="16" font-weight="700">Waveshare</text>
+<text x="1882" y="1708" font-size="13"></text>
+<path d="M 52 1722 H 2660" fill="none" stroke="#d35400" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="1722" r="6" fill="#d35400"/>
+<circle cx="2660" cy="1722" r="6" fill="#d35400"/>
+<text x="1000" y="1682" font-size="14" font-weight="700" fill="#d35400">USB</text>
+<text x="2420" y="1682" font-size="14" font-weight="700" fill="#d35400">tela</text>
+<rect x="36" y="1744" width="620" height="68" rx="8" fill="#e7f6ec" stroke="#1b7a3a" />
+<text x="50" y="1770" font-size="16" font-weight="700">Fonte 12 V de bancada ou bateria</text>
+<text x="50" y="1792" font-size="13">USB não substitui</text>
+<text x="466" y="1772" font-size="12" fill="#555">já existe no carro</text>
+<rect x="700" y="1744" width="440" height="68" rx="8" fill="#f4f6f7" stroke="#2c3e50"/>
+<text x="714" y="1772" font-size="16" font-weight="700">Régua da mesa</text>
+<text x="714" y="1794" font-size="13">fusível antes</text>
+<rect x="1180" y="1744" width="620" height="68" rx="8" fill="#eaf3fb" stroke="#1a5276"/>
+<text x="1194" y="1772" font-size="15" font-weight="700">Alimenta a régua, não o GPIO</text>
+<text x="1194" y="1794" font-size="13">12 V nunca no pino</text>
+<rect x="1868" y="1744" width="820" height="68" rx="8" fill="#ffffff" stroke="#145a32"/>
+<text x="1882" y="1772" font-size="16" font-weight="700">Mesa</text>
+<text x="1882" y="1794" font-size="13">o firmware ainda não acende estas lâmpadas</text>
+<path d="M 52 1808 H 2660" fill="none" stroke="#c0392b" stroke-width="6" stroke-linecap="square"/>
+<circle cx="52" cy="1808" r="6" fill="#c0392b"/>
+<circle cx="2660" cy="1808" r="6" fill="#c0392b"/>
+<text x="1000" y="1768" font-size="14" font-weight="700" fill="#c0392b">12 V</text>
+<text x="2420" y="1768" font-size="14" font-weight="700" fill="#c0392b">régua</text>
+</svg>

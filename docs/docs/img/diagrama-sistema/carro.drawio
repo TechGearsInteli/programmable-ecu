@@ -1,0 +1,13 @@
+<mxfile host="app.diagrams.net" type="device">
+  <diagram id="carro" name="Carro">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2800" pageHeight="900" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="2" value="Fonte editável: carro.svg (entradas), carro-saidas.svg e carro-alimentacao.svg. O PNG é a exportação. Cada faixa é um fio. Não edite um bitmap aqui." style="text;html=1;align=left;verticalAlign=top;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="900" height="80" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
