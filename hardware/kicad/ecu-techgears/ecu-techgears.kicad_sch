@@ -1,0 +1,193 @@
+(kicad_sch
+	(version 20231120)
+	(generator "ecu-techgears")
+	(generator_version "8.0")
+	(uuid "967f1c86-1236-4fac-8ecd-01f5d56be6dc")
+	(paper "A2")
+	(title_block
+		(title "ECU TechGears — esquematico hierarquico")
+		(date "2026-12-03")
+		(rev "0.1")
+		(company "TechGears")
+		(comment 1 "ESP32-S3 DevKitC-1 N8R2. 23 GPIO. /OE das bobinas no GPIO 38.")
+		(comment 2 "Nets globais. Alimentacao por power flag, sem fio longo entre folhas.")
+	)
+	(lib_symbols)
+	(sheet
+		(at 40 360)
+		(size 220 55)
+		(fields_autoplaced yes)
+		(stroke (width 0.1524) (type solid))
+		(fill (color 0 0 0 0.0000))
+		(uuid "cbd2399c-921c-408e-a1e3-bc20f8dfba7d")
+		(property "Sheetname" "1 Alimentacao e protecao"
+			(at 40 417 0)
+			(effects (font (size 1.27 1.27)) (justify left bottom)))
+		(property "Sheetfile" "alimentacao.kicad_sch"
+			(at 40 358 0)
+			(effects (font (size 1.27 1.27)) (justify left top)))
+		(instances
+			(project "ecu-techgears"
+				(path "/967f1c86-1236-4fac-8ecd-01f5d56be6dc"
+					(page "2")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 40 280)
+		(size 220 55)
+		(fields_autoplaced yes)
+		(stroke (width 0.1524) (type solid))
+		(fill (color 0 0 0 0.0000))
+		(uuid "809a8836-ded7-4f74-a67e-204a2ec928a0")
+		(property "Sheetname" "2 Entradas analogicas"
+			(at 40 337 0)
+			(effects (font (size 1.27 1.27)) (justify left bottom)))
+		(property "Sheetfile" "analogicas.kicad_sch"
+			(at 40 278 0)
+			(effects (font (size 1.27 1.27)) (justify left top)))
+		(instances
+			(project "ecu-techgears"
+				(path "/967f1c86-1236-4fac-8ecd-01f5d56be6dc"
+					(page "3")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 40 200)
+		(size 220 55)
+		(fields_autoplaced yes)
+		(stroke (width 0.1524) (type solid))
+		(fill (color 0 0 0 0.0000))
+		(uuid "4337820c-579d-4e9e-9eb8-76731023f892")
+		(property "Sheetname" "3 CKP e CMP"
+			(at 40 257 0)
+			(effects (font (size 1.27 1.27)) (justify left bottom)))
+		(property "Sheetfile" "ckp-cmp.kicad_sch"
+			(at 40 198 0)
+			(effects (font (size 1.27 1.27)) (justify left top)))
+		(instances
+			(project "ecu-techgears"
+				(path "/967f1c86-1236-4fac-8ecd-01f5d56be6dc"
+					(page "4")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 40 120)
+		(size 220 55)
+		(fields_autoplaced yes)
+		(stroke (width 0.1524) (type solid))
+		(fill (color 0 0 0 0.0000))
+		(uuid "a8ede3c2-57dd-4998-974f-7e4628814cf2")
+		(property "Sheetname" "4 Bicos"
+			(at 40 177 0)
+			(effects (font (size 1.27 1.27)) (justify left bottom)))
+		(property "Sheetfile" "bicos.kicad_sch"
+			(at 40 118 0)
+			(effects (font (size 1.27 1.27)) (justify left top)))
+		(instances
+			(project "ecu-techgears"
+				(path "/967f1c86-1236-4fac-8ecd-01f5d56be6dc"
+					(page "5")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 320 360)
+		(size 220 55)
+		(fields_autoplaced yes)
+		(stroke (width 0.1524) (type solid))
+		(fill (color 0 0 0 0.0000))
+		(uuid "51f6491f-4280-4164-a170-82bed0419a4c")
+		(property "Sheetname" "5 Bobinas"
+			(at 320 417 0)
+			(effects (font (size 1.27 1.27)) (justify left bottom)))
+		(property "Sheetfile" "bobinas.kicad_sch"
+			(at 320 358 0)
+			(effects (font (size 1.27 1.27)) (justify left top)))
+		(instances
+			(project "ecu-techgears"
+				(path "/967f1c86-1236-4fac-8ecd-01f5d56be6dc"
+					(page "6")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 320 280)
+		(size 220 55)
+		(fields_autoplaced yes)
+		(stroke (width 0.1524) (type solid))
+		(fill (color 0 0 0 0.0000))
+		(uuid "8d331546-1da8-4b02-a080-71be261aede6")
+		(property "Sheetname" "6 Auxiliares"
+			(at 320 337 0)
+			(effects (font (size 1.27 1.27)) (justify left bottom)))
+		(property "Sheetfile" "auxiliares.kicad_sch"
+			(at 320 278 0)
+			(effects (font (size 1.27 1.27)) (justify left top)))
+		(instances
+			(project "ecu-techgears"
+				(path "/967f1c86-1236-4fac-8ecd-01f5d56be6dc"
+					(page "7")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 320 200)
+		(size 220 55)
+		(fields_autoplaced yes)
+		(stroke (width 0.1524) (type solid))
+		(fill (color 0 0 0 0.0000))
+		(uuid "1d035f75-3ebc-4452-8f80-c79ea360af93")
+		(property "Sheetname" "7 ESP32-S3 DevKitC-1 N8R2"
+			(at 320 257 0)
+			(effects (font (size 1.27 1.27)) (justify left bottom)))
+		(property "Sheetfile" "esp32-s3.kicad_sch"
+			(at 320 198 0)
+			(effects (font (size 1.27 1.27)) (justify left top)))
+		(instances
+			(project "ecu-techgears"
+				(path "/967f1c86-1236-4fac-8ecd-01f5d56be6dc"
+					(page "8")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 320 120)
+		(size 220 55)
+		(fields_autoplaced yes)
+		(stroke (width 0.1524) (type solid))
+		(fill (color 0 0 0 0.0000))
+		(uuid "ee50165f-3e28-4e29-89ff-84e6eb93e775")
+		(property "Sheetname" "8 Conectores do chicote"
+			(at 320 177 0)
+			(effects (font (size 1.27 1.27)) (justify left bottom)))
+		(property "Sheetfile" "conectores.kicad_sch"
+			(at 320 118 0)
+			(effects (font (size 1.27 1.27)) (justify left top)))
+		(instances
+			(project "ecu-techgears"
+				(path "/967f1c86-1236-4fac-8ecd-01f5d56be6dc"
+					(page "9")
+				)
+			)
+		)
+	)
+	(text "As folhas conversam por label global (MAP_IN, INJ1, IGN1, OE_COILS, +12V, +5V, +5V_SENS, +3V3, GND).\nNao ha fio de uma folha ate a outra. Pino Honda sem numero fica no valor do conector como a confirmar.\nFontes: pinout-s3-n8r2.md, lista-compras-final.md e fatos.md. Vale 2026-12-02 22:20."
+		(exclude_from_sim no)
+		(at 40 40 0)
+		(effects (font (size 1.27 1.27)) (justify left))
+		(uuid "9118ea20-9156-47a4-a4c5-e10d7512e089")
+	)
+	(sheet_instances
+		(path "/" (page "1"))
+	)
+)

@@ -1,0 +1,7 @@
+{
+  "board": { "design_settings": { "defaults": { "board_outline_line_width": 0.1 } } },
+  "meta": { "filename": "ecu-techgears.kicad_pro", "version": 1 },
+  "schematic": {
+    "drawing": { "dashed_lines_margin": 0.0, "intersheets_ref_own_page": false, "intersheets_ref_prefix": "", "intersheets_ref_short": false, "intersheets_ref_show": false, "intersheets_ref_suffix": "", "operating_point_overlay_i_precision": 3, "operating_point_overlay_i_range": "~A", "operating_point_overlay_v_precision": 3, "operating_point_overlay_v_range": "~V" }
+  }
+}
