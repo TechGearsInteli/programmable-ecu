@@ -2,7 +2,8 @@
 
 As ligações vêm do PR #202 e de docs/docs/fatos.md (vale a linha de 02/12/2026
 22:20: /OE das bobinas no GPIO 38, 23 GPIO). O desenho é posicionado à mão neste
-arquivo, em grade de 2,54 mm, uma função por folha.
+arquivo, em grade de 2,54 mm. Sai uma folha única e plana (A0), com uma região
+emoldurada por função; entre regiões a ligação é por rótulo de rede.
 
 Os símbolos saem da biblioteca padrão do KiCad 8 e são copiados para
 ecu-techgears.kicad_sym, que vai junto no git. Sem o KiCad instalado, o script
@@ -341,6 +342,7 @@ class Sheet:
         self.noconn: list[tuple[float, float]] = []
         self.texts: list[Text] = []
         self.rects: list[tuple[float, float, float, float]] = []
+        self.frames: list[tuple[float, float, float, float]] = []
         self.nodes: set[tuple[float, float]] = set()
         self.counters: dict[str, int] = {}
 
@@ -514,11 +516,11 @@ class Sheet:
                 counts[k] += 1
         return counts
 
-    def render(self, root_uuid: str) -> str:
+    def render(self) -> str:
         self.split_at_nodes()
         counts = self.connection_counts()
         junctions = sorted(point for point, count in counts.items() if count >= 3)
-        path = f"/{root_uuid}/{self.sheet_uuid}"
+        path = f"/{self.file_uuid}"
         used = sorted({p.name for p in self.parts})
         out = [
             "(kicad_sch",
@@ -542,6 +544,11 @@ class Sheet:
                 f"\t(rectangle (start {num(x1)} {num(y1)}) (end {num(x2)} {num(y2)})"
                 f' (stroke (width 0.254) (type dash) (color 90 90 90 1)) (fill (type none)) (uuid "{uid()}"))'
             )
+        for x1, y1, x2, y2 in self.frames:
+            out.append(
+                f"\t(rectangle (start {num(x1)} {num(y1)}) (end {num(x2)} {num(y2)})"
+                f' (stroke (width 0.5) (type solid) (color 40 70 140 1)) (fill (type none)) (uuid "{uid()}"))'
+            )
         out += [text_item(t) for t in self.texts]
         for name, x, y, angle, shape in self.labels:
             justify = "right" if angle in (180, 270) else "left"
@@ -553,6 +560,7 @@ class Sheet:
                 " (effects (font (size 1.27 1.27)) (hide yes))))"
             )
         out += [symbol_item(part, path) for part in self.parts]
+        out.append('\t(sheet_instances (path "/" (page "1")))')
         out.append(")")
         return "\n".join(out) + "\n"
 
@@ -843,7 +851,7 @@ def build_mcu() -> Sheet:
         "- Glitch no boot: 1 a 17 baixo (desligado), 18 alto por 60 us,\n"
         "  por isso o 18 vai no relé do VTEC e não em bico ou bobina.\n"
         "- Todo gate e toda entrada do 74HCT244 têm pull-down de 10k\n"
-        "  nas folhas das saídas.\n"
+        "  nas regiões das saídas.\n"
         "- A placa recebe +5V do buck U201 e gera o próprio 3,3 V."
     )
     sh.text(274.32, 38.1, notes, 1.27)
@@ -894,8 +902,8 @@ def build_analog() -> Sheet:
         "- CLT e IAT: o termistor fica no carro; o pull-up de 10k vai em 3,3 V\n"
         "  e não há segundo divisor (fatos.md, 25/11/2026).\n"
         "- O zener 1N4728 (3,3 V) segura pico acima de 3,3 V no pino.\n"
-        "- MAP e TPS são alimentados por +5V_SENS (folha 2) e voltam\n"
-        "  pelas massas SG1 e SG2 (folha 9)."
+        "- MAP e TPS são alimentados por +5V_SENS (alimentação) e voltam\n"
+        "  pelas massas SG1 e SG2 (conectores)."
     )
     sh.text(254.0, 38.1, notes, 1.27)
     return sh
@@ -1199,7 +1207,7 @@ def build_connectors() -> Sheet:
     ])
     notes = (
         "Como ler\n"
-        "- Os nomes à direita (MAP_SIG, INJ1, IGN1...) são os mesmos das outras folhas.\n"
+        "- Os nomes à direita (MAP_SIG, INJ1, IGN1...) são os mesmos das outras regiões.\n"
         "- Plano de 01/12/2026: cortar ~30 fios do chicote e emendar com engate (kit JAVORINE),\n"
         "  com a bateria desconectada, conferindo cor e continuidade, um fio por vez.\n"
         "- A tela leva só TX, RX e GND, em 3,3 V. Nunca 12 V nem sinal de motor na S3.\n"
@@ -1212,73 +1220,20 @@ def build_connectors() -> Sheet:
     return sh
 
 
-def build_root(sheets: list[Sheet], root_uuid: str) -> str:
-    boxes = {
-        9: (25.4, 50.8, 60.96, 106.68),
-        2: (119.38, 50.8, 66.04, 27.94),
-        4: (119.38, 99.06, 66.04, 27.94),
-        5: (119.38, 147.32, 66.04, 27.94),
-        3: (213.36, 76.2, 60.96, 73.66),
-        6: (299.72, 50.8, 66.04, 27.94),
-        7: (299.72, 99.06, 66.04, 27.94),
-        8: (299.72, 147.32, 66.04, 27.94),
-    }
-    blurbs = {
-        9: "Engates dos fios cortados do plugue\nHonda (A, B, E), wideband e tela.",
-        2: "IG1 -> fusível 5 A -> 1N5822 -> TVS\n-> dois buck de 5 V.",
-        4: "MAP, TPS, wideband, CLT e IAT\n-> ADC1 (teto ~2,8 V).",
-        5: "Hall de 3 fios -> pull-up 3,3 V,\nzener e RC -> GPIO 7 e 8.",
-        3: "23 GPIO. Headers J1 e J3\nna ordem física.\nUART 41/42 para a tela.",
-        6: "4 x IRLZ44N low-side\n(GPIO 9 a 12).",
-        7: "74HCT244, pulso de 5 V,\n/OE no GPIO 38.",
-        8: "MRLY, bomba, ventoinha,\nIACV, NEP e VTEC (relé).",
-    }
-    out = [
-        "(kicad_sch",
-        "\t(version 20231120)",
-        '\t(generator "ecu-techgears")',
-        '\t(generator_version "8.0")',
-        f'\t(uuid "{root_uuid}")',
-        '\t(paper "A3")',
-        title_block("ECU TechGears: esquemático (raiz)"),
-        "\t(lib_symbols)",
-    ]
-    texts = [
-        Text(15.24, 15.24, "ECU TechGears: esquemático da caixa do motor", 3.0, True),
-        Text(15.24, 21.59, "Honda Fit 1.5 EX manual 2006 (L15A6). ESP32-S3 DevKitC-1 N8R2 no motor; a tela Waveshare só conversa por UART.", 1.5, False, GRAY),
-        Text(25.4, 40.64, "Entradas (sinal do carro)", 1.5, True),
-        Text(213.36, 66.04, "Cérebro", 1.5, True),
-        Text(299.72, 40.64, "Saídas (atuadores)", 1.5, True),
-    ]
-    for sheet in sheets:
-        x, y, w, h = boxes[sheet.page]
-        out.append(
-            "\t(sheet\n"
-            f"\t\t(at {num(x)} {num(y)}) (size {num(w)} {num(h)})\n"
-            "\t\t(fields_autoplaced yes)\n"
-            "\t\t(stroke (width 0.254) (type solid)) (fill (color 245 248 255 1.0000))\n"
-            f'\t\t(uuid "{sheet.sheet_uuid}")\n'
-            f'\t\t(property "Sheetname" "{esc(sheet.title)}" (at {num(x)} {num(y - 0.7)} 0)'
-            " (effects (font (size 1.5 1.5) (bold yes)) (justify left bottom)))\n"
-            f'\t\t(property "Sheetfile" "{sheet.filename}" (at {num(x)} {num(y + h + 0.6)} 0)'
-            " (effects (font (size 1.27 1.27)) (justify left top)))\n"
-            f'\t\t(instances (project "{PROJECT}" (path "/{root_uuid}" (page "{sheet.page}"))))\n'
-            "\t)"
-        )
-        texts.append(Text(x + 2.54, y + 3.81, blurbs[sheet.page], 1.27))
-    texts.append(Text(
-        25.4, 190.5,
+def build_notes() -> Sheet:
+    sh = Sheet("notas", "Como ler e pendências", 1)
+    sh.header("Leitura da folha e lista do que ainda falta conferir no carro")
+    sh.text(15.24, 30.48,
         "Como ler\n"
-        "- Clique duas vezes num bloco para abrir a folha. As folhas conversam por rótulo global\n"
-        "  (MAP_IN, INJ1, IGN1, OE_COILS...): não há fio de uma folha para outra.\n"
-        "- Fluxo da esquerda para a direita; alimentação em cima e GND embaixo; grade de 2,54 mm.\n"
-        "- Referências por folha: R3xx está na folha 4, Q5xx na folha 6, e assim por diante.\n"
-        "- Ligações: PR #202 e docs/docs/fatos.md (vale 02/12/2026 22:20). O desenho é a versão 2.",
-        1.27,
-    ))
-    texts.append(Text(
-        213.36, 190.5,
-        "A CONFIRMAR (em vermelho nas folhas)\n"
+        "- Folha única e plana: todos os componentes e ligações estão aqui, sem subfolhas.\n"
+        "- Cada moldura azul é uma função. Entre regiões a ligação é por rótulo de rede\n"
+        "  (MAP_IN, INJ1_GPIO, IGN1, OE_COILS...): rótulos com o mesmo nome são o mesmo fio.\n"
+        "- Fluxo da esquerda para a direita: entradas, ESP32-S3, saídas. Alimentação em cima.\n"
+        "- Grade de 2,54 mm. Referências por região: R3xx nas analógicas, Q5xx nos bicos etc.\n"
+        "- Ligações: PR #202 e docs/docs/fatos.md (vale 02/12/2026 22:20).",
+        2.0)
+    sh.text(15.24, 71.12,
+        "A CONFIRMAR (em vermelho na folha)\n"
         "- Pino Honda do sinal do MAP (A19?) e do TPS (A15?).\n"
         "- Pino Honda dos quatro bicos (B5 a B2?) e ohms do bico.\n"
         "- Pino IGP1/IGP2 que traz o +12V_IGP; retornos do CLT e do IAT.\n"
@@ -1288,11 +1243,8 @@ def build_root(sheets: list[Sheet], root_uuid: str) -> str:
         "- Valores do módulo MakerHero (fixo 5 V ou ajustável; L, diodo e C internos).\n"
         "- LED da DevKitC no GPIO38 (v1.1) e se a placa é N8R2 de verdade.\n"
         "- Frequência do PWM da IACV e pulsos por volta do NEP.",
-        1.27, True, RED,
-    ))
-    out += [text_item(t) for t in texts]
-    out.append('\t(sheet_instances (path "/" (page "1")))\n)')
-    return "\n".join(out) + "\n"
+        2.0, True, RED)
+    return sh
 
 
 def project_file() -> str:
@@ -1396,18 +1348,81 @@ def lint(sheet: Sheet) -> list[str]:
     return problems
 
 
-def main() -> None:
-    sheets = [
-        build_power(),
-        build_mcu(),
-        build_analog(),
-        build_ckp(),
-        build_injectors(),
-        build_coils(),
-        build_relays(),
-        build_connectors(),
+def label_box(name: str, x: float, y: float, angle: int) -> tuple[float, float, float, float]:
+    length = len(name) * 1.27 * 0.92 + 3.2
+    return {
+        0: (x, y - 1.2, x + length, y + 1.2),
+        180: (x - length, y - 1.2, x, y + 1.2),
+        90: (x - 1.2, y - length, x + 1.2, y),
+        270: (x - 1.2, y, x + 1.2, y + length),
+    }[angle]
+
+
+def extent(sheet: Sheet) -> tuple[float, float, float, float]:
+    boxes = [p.body for p in sheet.parts]
+    for p in sheet.parts:
+        boxes += [text_box(fx, fy, v, 1.27, j if j != "center" else "") for _n, v, fx, fy, j, h in p.fields if not h]
+    boxes += [(min(a, c), min(b, d), max(a, c), max(b, d)) for a, b, c, d in sheet.segments]
+    boxes += [label_box(n, x, y, a) for n, x, y, a, _s in sheet.labels]
+    boxes += [text_box(t.x, t.y, t.text, t.size, t.justify) for t in sheet.texts]
+    boxes += list(sheet.rects)
+    return (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes))
+
+
+def snap(value: float) -> float:
+    return round(value / G) * G
+
+
+def paste(flat: Sheet, sheet: Sheet, x: float, y: float, pad: float = 7.62) -> tuple[float, float]:
+    """Copia a região para a folha única com o canto de cima à esquerda em (x, y); devolve o canto oposto."""
+    x1, y1, x2, y2 = extent(sheet)
+    dx, dy = snap(x + pad - x1), snap(y + pad - y1)
+    for p in sheet.parts:
+        p.x, p.y = round(p.x + dx, 3), round(p.y + dy, 3)
+        p.pins = {n: (round(a + dx, 3), round(b + dy, 3)) for n, (a, b) in p.pins.items()}
+        p.body = (p.body[0] + dx, p.body[1] + dy, p.body[2] + dx, p.body[3] + dy)
+        p.fields = [(n, v, fx + dx, fy + dy, j, h) for n, v, fx, fy, j, h in p.fields]
+        flat.parts.append(p)
+    flat.segments += [(round(a + dx, 3), round(b + dy, 3), round(c + dx, 3), round(d + dy, 3)) for a, b, c, d in sheet.segments]
+    flat.labels += [(n, round(lx + dx, 3), round(ly + dy, 3), a, s) for n, lx, ly, a, s in sheet.labels]
+    flat.noconn += [key(a + dx, b + dy) for a, b in sheet.noconn]
+    flat.nodes |= {key(a + dx, b + dy) for a, b in sheet.nodes}
+    for t in sheet.texts:
+        text = re.sub(r"^Folha \d+: ", "", t.text)
+        flat.texts.append(Text(t.x + dx, t.y + dy, text, t.size, t.bold, t.color, t.justify))
+    flat.rects += [(a + dx, b + dy, c + dx, d + dy) for a, b, c, d in sheet.rects]
+    w, h = snap(x2 - x1 + 2 * pad), snap(y2 - y1 + 2 * pad)
+    flat.frames.append((x, y, x + w, y + h))
+    return x + w, y + h
+
+
+def build_flat() -> Sheet:
+    grid = [
+        [build_analog(), build_power(), build_injectors()],
+        [build_ckp(), build_mcu(), build_coils()],
+        [build_notes(), build_connectors(), build_relays()],
     ]
-    root_uuid = uid()
+    gap, pad = 7.62, 7.62
+    sizes = [[(lambda e: (e[2] - e[0] + 2 * pad, e[3] - e[1] + 2 * pad))(extent(r)) for r in row] for row in grid]
+    widths = [snap(max(sizes[r][c][0] for r in range(3))) + G for c in range(3)]
+    heights = [snap(max(w_h[1] for w_h in row)) + G for row in sizes]
+    flat = Sheet(f"{PROJECT}.kicad_sch", "ECU TechGears: esquemático da caixa do motor", 1, paper="A0")
+    flat.text(25.4, 17.78, flat.title, 5.0, True)
+    flat.text(25.4, 27.94, "Honda Fit 1.5 EX manual 2006 (L15A6). ESP32-S3 DevKitC-1 N8R2 no motor; a tela Waveshare só conversa por UART (TX, RX e GND).", 2.0, False, GRAY)
+    y = 38.1
+    for r, row in enumerate(grid):
+        x = 25.4
+        for c, region in enumerate(row):
+            paste(flat, region, x, y, pad)
+            x1, y1, _x2, _y2 = flat.frames[-1]
+            flat.frames[-1] = (x1, y1, x1 + widths[c] - gap, y1 + heights[r] - gap)
+            x += widths[c]
+        y += heights[r]
+    return flat
+
+
+def main() -> None:
+    flat = build_flat()
     LIB.write_library()
     (ROOT / "sym-lib-table").write_text(
         "(sym_lib_table\n  (version 7)\n"
@@ -1416,18 +1431,16 @@ def main() -> None:
         encoding="utf-8",
     )
     (ROOT / f"{PROJECT}.kicad_pro").write_text(project_file(), encoding="utf-8")
-    for sheet in sheets:
-        (ROOT / sheet.filename).write_text(sheet.render(root_uuid), encoding="utf-8")
-    (ROOT / f"{PROJECT}.kicad_sch").write_text(build_root(sheets, root_uuid), encoding="utf-8")
-    total = 0
-    for sheet in sheets:
-        problems = lint(sheet)
-        total += len(problems)
-        print(f"{sheet.filename}: {len(sheet.parts)} peças, {len(problems)} avisos de desenho")
-        if "--lint" in sys.argv:
-            for problem in problems:
-                print("   ", problem)
-    print("total de avisos de desenho:", total)
+    for old in ROOT.glob("*.kicad_sch"):
+        old.unlink()
+    (ROOT / flat.filename).write_text(flat.render(), encoding="utf-8")
+    problems = lint(flat)
+    x2 = max(f[2] for f in flat.frames)
+    y2 = max(f[3] for f in flat.frames)
+    print(f"{flat.filename}: {len(flat.parts)} peças, regiões até ({x2:.0f}, {y2:.0f}) mm, {len(problems)} avisos de desenho")
+    if "--lint" in sys.argv:
+        for problem in problems:
+            print("   ", problem)
 
 
 if __name__ == "__main__":
