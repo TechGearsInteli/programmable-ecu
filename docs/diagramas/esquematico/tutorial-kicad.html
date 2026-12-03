@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tutorial: organizar à mão o esquemático da ECU no KiCad 8</title>
+  <style>
+    :root {
+      --ink: #1c1915;
+      --muted: #5c564c;
+      --line: #e4ddd2;
+      --paper: #faf7f2;
+      --card: #fff;
+      --accent: #0b4f8a;
+      --accent-soft: #e7f1fa;
+      --warn-bg: #fff6e0;
+      --warn-bd: #e0b84d;
+      --stop-bg: #fdecea;
+      --stop-bd: #c44536;
+      --ok-bg: #e8f6ee;
+      --ok-bd: #2f7d4a;
+      --code: #3d3428;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--paper);
+      font: 17px/1.55 "Segoe UI", Candara, sans-serif;
+    }
+    a { color: var(--accent); }
+    header.topo {
+      background: #14283c;
+      color: #f4efe6;
+      padding: 2.2rem 1.4rem 1.6rem;
+    }
+    header.topo h1 {
+      margin: 0 0 0.4rem;
+      font-size: 1.85rem;
+      line-height: 1.25;
+      max-width: 46rem;
+    }
+    header.topo p { margin: 0.35rem 0; max-width: 46rem; color: #d5dbe3; }
+    header.topo code, .indice code, p code, li code, td code {
+      font-family: Consolas, "Cascadia Mono", monospace;
+      font-size: 0.88em;
+    }
+    header.topo code { color: #f3e2b8; }
+    main {
+      display: grid;
+      grid-template-columns: 17rem 1fr;
+      gap: 1.5rem;
+      max-width: 68rem;
+      margin: 0 auto;
+      padding: 1.4rem 1rem 3rem;
+    }
+    nav.indice {
+      position: sticky;
+      top: 0.8rem;
+      align-self: start;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 0.9rem 0.95rem 1rem;
+    }
+    nav.indice h2 {
+      margin: 0 0 0.45rem;
+      font-size: 0.78rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    nav.indice ol { margin: 0; padding-left: 1.2rem; }
+    nav.indice li { margin: 0.28rem 0; }
+    nav.indice a { text-decoration: none; }
+    nav.indice a:hover { text-decoration: underline; }
+    article section {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 1.15rem 1.25rem 1.3rem;
+      margin-bottom: 1rem;
+    }
+    h2 { margin: 0 0 0.6rem; font-size: 1.35rem; line-height: 1.3; }
+    h3 { margin: 1.15rem 0 0.4rem; font-size: 1.05rem; }
+    p { margin: 0.55rem 0; }
+    ol.passos { margin: 0.4rem 0 0.6rem; padding-left: 1.4rem; }
+    ol.passos > li { margin: 0.55rem 0; padding-left: 0.2rem; }
+    ol.passos > li::marker { color: var(--accent); font-weight: 700; }
+    ul { margin: 0.3rem 0 0.6rem; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 0.7rem 0 0.4rem;
+      font-size: 0.95rem;
+    }
+    th, td {
+      border: 1px solid var(--line);
+      padding: 0.4rem 0.5rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    th { background: #f3eee6; }
+    .caixa {
+      border-radius: 8px;
+      padding: 0.7rem 0.85rem;
+      margin: 0.8rem 0;
+      border: 1px solid;
+    }
+    .caixa strong.rotulo {
+      display: block;
+      margin-bottom: 0.2rem;
+      font-size: 0.82rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .atencao { background: var(--warn-bg); border-color: var(--warn-bd); }
+    .pare { background: var(--stop-bg); border-color: var(--stop-bd); }
+    .dica { background: var(--ok-bg); border-color: var(--ok-bd); }
+    .info { background: var(--accent-soft); border-color: #b9d4ec; }
+    figure {
+      margin: 0.8rem 0;
+      padding: 0.6rem;
+      background: #fbfaf7;
+      border: 1px dashed #d9d0c4;
+      border-radius: 10px;
+    }
+    figure svg { width: 100%; height: auto; display: block; }
+    figcaption {
+      margin-top: 0.35rem;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+    pre {
+      background: #231f1a;
+      color: #f6f1e8;
+      padding: 0.75rem 0.85rem;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-family: Consolas, "Cascadia Mono", monospace;
+      font-size: 0.84rem;
+      line-height: 1.45;
+    }
+    kbd {
+      font-family: Consolas, "Cascadia Mono", monospace;
+      font-size: 0.86em;
+      border: 1px solid #cfc6b8;
+      border-bottom-width: 2px;
+      border-radius: 4px;
+      padding: 0 0.28rem;
+      background: #fff;
+    }
+    .checklist { list-style: none; padding-left: 0; }
+    .checklist li {
+      margin: 0.35rem 0;
+      padding-left: 1.6rem;
+      position: relative;
+    }
+    .checklist li::before {
+      content: "";
+      width: 0.85rem;
+      height: 0.85rem;
+      border: 2px solid var(--accent);
+      border-radius: 3px;
+      position: absolute;
+      left: 0;
+      top: 0.28rem;
+    }
+    @media (max-width: 860px) {
+      main { grid-template-columns: 1fr; }
+      nav.indice { position: static; }
+    }
+    @media print {
+      header.topo { background: #fff; color: #000; }
+      header.topo p, header.topo code { color: #000; }
+      nav.indice { position: static; }
+      main { display: block; max-width: none; }
+      article section { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+<header class="topo">
+  <h1>Organizar à mão o esquemático da ECU no KiCad 8</h1>
+  <p>Tutorial para quem nunca abriu o KiCad. O arquivo já está ligado. O trabalho é deixar a folha legível, sem mudar qual pino fala com qual pino.</p>
+  <p>Arquivo: <code>hardware/kicad/ecu-techgears/ecu-techgears.kicad_sch</code>. Branch: <code>docs/esquematico-v2</code>. Referência elétrica: commit <code>a26a035</code> (PR #203). Folha A0, revisão 0.3. O ERC dessa revisão fecha com 0 violações.</p>
+</header>
+<main>
+  <nav class="indice" aria-label="Índice">
+    <h2>Índice</h2>
+    <ol>
+      <li><a href="#instalar">Instalar o KiCad 8 e abrir o projeto</a></li>
+      <li><a href="#tour">Tour do editor de esquemático</a></li>
+      <li><a href="#regra">Regra de ouro e o ERC</a></li>
+      <li><a href="#plano">Plano de organização</a></li>
+      <li><a href="#moldura">Moldura e título</a></li>
+      <li><a href="#conferir">Conferir que a netlist não mudou</a></li>
+      <li><a href="#exportar">PDF, PNG e pull request</a></li>
+      <li><a href="#erros">Erros comuns e como desfazer</a></li>
+      <li><a href="#checklist">Checklist final</a></li>
+    </ol>
+  </nav>
+  <article>
+
+    <section id="instalar">
+      <h2>1. Instalar o KiCad 8 e abrir o projeto</h2>
+      <p>O esquemático foi gerado e conferido no KiCad 8.0.9. A primeira linha do arquivo diz <code>version 20231120</code>. O KiCad 9 reescreve esse formato ao salvar. Instale a série 8.</p>
+      <ol class="passos">
+        <li>Abra <a href="https://www.kicad.org/download/windows/">kicad.org/download/windows</a>. Se a página oferecer o KiCad 9 em destaque, desça até as versões anteriores ou entre em <a href="https://downloads.kicad.org/kicad/windows/explore/stable">downloads.kicad.org</a>, pasta <code>8.0</code>, e baixe o instalador <code>8.0.9</code> para Windows 64 bits. O <code>winget</code> costuma trazer a versão nova. Não use se o nome do pacote não for 8.0.</li>
+        <li>Rode o instalador com as opções padrão, incluindo as bibliotecas de símbolos. Anote a pasta. O padrão é <code>C:\Program Files\KiCad\8.0\bin\</code>. Lá ficam <code>kicad.exe</code> e <code>kicad-cli.exe</code>.</li>
+        <li>Feche e abra de novo o terminal, para o Windows enxergar o <code>kicad-cli</code>. Confira com <code>kicad-cli version</code>. A linha tem que citar 8.0, não 9.</li>
+        <li>No repositório, confira a branch antes de abrir qualquer coisa:
+          <pre>git fetch origin
+git checkout docs/esquematico-v2
+git pull
+git log -1 --oneline</pre>
+          O topo precisa conter <code>a26a035</code>, o commit em que cada GPIO do DevKit chega por fio e o ERC está em zero. Se a sua branch local estiver atrás, atualize antes de desenhar. Organizar uma cópia velha mistura dois problemas.</li>
+        <li>Abra o KiCad. Em <strong>Arquivo → Abrir projeto</strong>, escolha <code>hardware/kicad/ecu-techgears/ecu-techgears.kicad_pro</code>. Não abra o <code>.kicad_sch</code> solto num editor de texto, e não dê duplo clique só no símbolo. O projeto define <code>${KIPRJMOD}</code>, que aponta para a biblioteca local <code>ecu-techgears.kicad_sym</code> (apelido <code>ECU</code> no <code>sym-lib-table</code>).</li>
+        <li>No gerenciador do projeto, clique em <strong>Editor de esquemáticos</strong>. A folha é A0. A primeira vista pode mostrar um canto vazio. Use <strong>Exibir → Zoom → Ajustar à página</strong> (atalho de fábrica: <kbd>Home</kbd>). Os blocos aparecem: DevKit no miolo, textos de região, fios longos na margem.</li>
+        <li>Se o KiCad pedir para resgatar símbolos, remapear biblioteca ou “atualizar a partir da biblioteca”, cancele. Os símbolos desta folha já estão embutidos no arquivo e copiados na biblioteca do projeto. Atualizar troca o desenho do símbolo e pode deslocar pino.</li>
+        <li>Salve uma cópia mental do ponto de partida: <kbd>Ctrl</kbd>+<kbd>S</kbd> só depois de ter certeza de que abriu o arquivo certo. No primeiro minuto, não salve por reflexo se apareceu um aviso de biblioteca.</li>
+      </ol>
+      <div class="caixa pare">
+        <strong class="rotulo">Atenção</strong>
+        Não rode <code>python hardware/kicad/ecu-techgears/gerar_esquematico.py</code> depois de começar a organizar. Esse script regrava <code>ecu-techgears.kicad_sch</code> e apaga o que você moveu à mão.
+      </div>
+      <figure>
+        <svg viewBox="0 0 640 150" role="img" aria-label="Diagrama: instalador 8.0.9, branch docs/esquematico-v2, arquivo do projeto">
+          <rect x="8" y="28" width="180" height="72" rx="8" fill="#e7f1fa" stroke="#0b4f8a"/>
+          <text x="98" y="58" text-anchor="middle" font-size="14" font-family="Segoe UI, sans-serif">KiCad 8.0.9</text>
+          <text x="98" y="78" text-anchor="middle" font-size="12" fill="#5c564c" font-family="Segoe UI, sans-serif">Windows 64 bits</text>
+          <polygon points="200,64 228,64 228,56 248,70 228,84 228,76 200,76" fill="#0b4f8a"/>
+          <rect x="258" y="28" width="180" height="72" rx="8" fill="#e8f6ee" stroke="#2f7d4a"/>
+          <text x="348" y="58" text-anchor="middle" font-size="14" font-family="Segoe UI, sans-serif">docs/esquematico-v2</text>
+          <text x="348" y="78" text-anchor="middle" font-size="12" fill="#5c564c" font-family="Segoe UI, sans-serif">commit a26a035</text>
+          <polygon points="450,64 478,64 478,56 498,70 478,84 478,76 450,76" fill="#0b4f8a"/>
+          <rect x="508" y="20" width="124" height="88" rx="8" fill="#fff6e0" stroke="#e0b84d"/>
+          <text x="570" y="52" text-anchor="middle" font-size="13" font-family="Segoe UI, sans-serif">ecu-techgears</text>
+          <text x="570" y="70" text-anchor="middle" font-size="12" fill="#5c564c" font-family="Segoe UI, sans-serif">.kicad_pro</text>
+          <text x="570" y="88" text-anchor="middle" font-size="12" fill="#5c564c" font-family="Segoe UI, sans-serif">folha A0</text>
+        </svg>
+        <figcaption>Diagrama de exemplo, não é tela do instalador. A ordem é versão 8, branch do PR #203, projeto <code>.kicad_pro</code>.</figcaption>
+      </figure>
+    </section>
+
+    <section id="tour">
+      <h2>2. Tour da tela do editor de esquemático</h2>
+      <p>O editor tem três faixas em volta da folha. Você só precisa de um punhado de comandos. O resto pode esperar.</p>
+      <figure>
+        <svg viewBox="0 0 680 250" role="img" aria-label="Mapa das regiões da janela do editor, em caixas, sem imitar a interface real">
+          <rect x="4" y="4" width="672" height="36" rx="4" fill="#14283c"/>
+          <text x="16" y="27" fill="#f4efe6" font-size="13" font-family="Segoe UI, sans-serif">Barra de cima: grade 1,27 mm, desfazer, salvar, nome da folha</text>
+          <rect x="4" y="46" width="78" height="158" rx="4" fill="#e7f1fa" stroke="#0b4f8a"/>
+          <text x="43" y="78" text-anchor="middle" font-size="12" font-family="Segoe UI, sans-serif" transform="rotate(-90 43 120)">ferramentas</text>
+          <text x="43" y="168" text-anchor="middle" font-size="11" fill="#5c564c" font-family="Segoe UI, sans-serif">W L T</text>
+          <rect x="90" y="46" width="500" height="158" rx="4" fill="#fff" stroke="#cfc6b8"/>
+          <text x="340" y="120" text-anchor="middle" font-size="16" font-family="Segoe UI, sans-serif">Folha A0</text>
+          <text x="340" y="142" text-anchor="middle" font-size="13" fill="#5c564c" font-family="Segoe UI, sans-serif">clique seleciona, arrastar a caixa seleciona um grupo</text>
+          <rect x="598" y="46" width="78" height="158" rx="4" fill="#fff6e0" stroke="#e0b84d"/>
+          <text x="637" y="118" text-anchor="middle" font-size="12" font-family="Segoe UI, sans-serif" transform="rotate(-90 637 120)">propriedades</text>
+          <rect x="4" y="212" width="672" height="32" rx="4" fill="#f3eee6" stroke="#e4ddd2"/>
+          <text x="16" y="233" font-size="13" font-family="Segoe UI, sans-serif">Barra de baixo: nome da rede do fio selecionado, coordenada, grade</text>
+        </svg>
+        <figcaption>Diagrama de exemplo das regiões da janela. Não é uma captura do KiCad.</figcaption>
+      </figure>
+      <table>
+        <thead>
+          <tr><th>Atalho</th><th>O que faz nesta folha</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><kbd>M</kbd></td><td><strong>Mover.</strong> O símbolo sai do lugar e os fios ficam para trás, desligados. Serve para texto solto. Em componente já ligado, quebra a netlist.</td></tr>
+          <tr><td><kbd>G</kbd></td><td><strong>Arrastar com fio.</strong> O símbolo anda e o fio estica junto. É o comando desta organização.</td></tr>
+          <tr><td><kbd>R</kbd></td><td><strong>Girar</strong> 90° no sentido anti-horário. Durante um <kbd>G</kbd> ou <kbd>M</kbd>, gira o que está no cursor. Gire um símbolo por vez.</td></tr>
+          <tr><td><kbd>W</kbd></td><td><strong>Fio.</strong> Clique no pino, clique nos cantos, duplo clique ou <kbd>Esc</kbd> para terminar. O fio nasce em ângulo reto se a postura estiver em 90°.</td></tr>
+          <tr><td><kbd>L</kbd></td><td><strong>Rótulo de rede local.</strong> Mesmo texto na mesma folha é a mesma rede. A âncora (o quadradinho) tem que sentar na ponta do fio, na grade.</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>L</kbd></td><td><strong>Rótulo global.</strong> A folha já usa este tipo nos nomes que pulam de região (<code>MAP_SIG</code>, <code>INJ1</code>, <code>UART_TX</code>, <code>UART_RX</code>). Para esses nomes, repita com <kbd>Ctrl</kbd>+<kbd>L</kbd>, letra por letra.</td></tr>
+          <tr><td><kbd>Del</kbd></td><td>Apaga o que está selecionado. Um clique no fio apaga aquele trecho, não o componente. Confira a seleção antes: a faixa de seleção fica em volta do item.</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td>Desfaz. <kbd>Ctrl</kbd>+<kbd>Y</kbd> refaz. Desfaça na hora. Não empilhe vinte erros para desfazer no fim do dia.</td></tr>
+          <tr><td><kbd>F1</kbd> / <kbd>F2</kbd></td><td>Aproxima e afasta. A roda do mouse aproxima no cursor. <kbd>Home</kbd> encaixa a página. Se o teclado não responder assim, olhe <strong>Preferências → Atalhos</strong> e busque “Zoom”.</td></tr>
+        </tbody>
+      </table>
+      <h3>Como pegar as coisas</h3>
+      <ol class="passos">
+        <li>Clique simples: seleciona um símbolo, um fio ou um texto. A barra de baixo mostra a rede quando o item é um fio.</li>
+        <li>Janela da esquerda para a direita: seleciona só o que está inteiro dentro do retângulo. Use isso para pegar um bloco sem levar o fio do vizinho.</li>
+        <li>Janela da direita para a esquerda: pega também o que a caixa só atravessa. Evite neste trabalho. Ela leva trechos de fio de outra rede.</li>
+        <li><kbd>Esc</kbd> larga a ferramenta de fio ou de rótulo e volta para o cursor de seleção.</li>
+        <li>A grade da folha é <strong>1,27 mm</strong> (50 mils no seletor da barra de cima). Os pinos foram encaixados nessa grade. Não troque para 0,1 mm nem para 2,54 mm. Grade mais grossa deixa o pino fora do ponto e o fio “quase” encosta.</li>
+      </ol>
+      <div class="caixa atencao">
+        <strong class="rotulo">Atenção</strong>
+        <kbd>L</kbd> cria rede. A tecla de texto gráfico é outra (<kbd>T</kbd>, ou <strong>Inserir → Adicionar texto</strong>). Título de bloco escrito com <kbd>L</kbd> vira nome de rede e pode juntar pinos que não se falam.
+      </div>
+      <figure>
+        <svg viewBox="0 0 640 150" role="img" aria-label="Diferença entre mover e arrastar: no mover o fio fica, no arrastar o fio acompanha">
+          <text x="150" y="22" text-anchor="middle" font-size="13" font-family="Segoe UI, sans-serif">M move e solta o fio</text>
+          <rect x="36" y="40" width="70" height="40" fill="#fdecea" stroke="#c44536"/>
+          <text x="71" y="64" text-anchor="middle" font-size="12" font-family="Segoe UI, sans-serif">R301</text>
+          <line x1="106" y1="60" x2="250" y2="60" stroke="#c44536" stroke-width="2" stroke-dasharray="4 3"/>
+          <text x="170" y="52" text-anchor="middle" font-size="11" fill="#c44536" font-family="Segoe UI, sans-serif">fio ficou</text>
+          <text x="470" y="22" text-anchor="middle" font-size="13" font-family="Segoe UI, sans-serif">G arrasta com o fio</text>
+          <rect x="360" y="40" width="70" height="40" fill="#e8f6ee" stroke="#2f7d4a"/>
+          <text x="395" y="64" text-anchor="middle" font-size="12" font-family="Segoe UI, sans-serif">R301</text>
+          <polyline points="430,60 470,60 470,100 560,100" fill="none" stroke="#2f7d4a" stroke-width="2"/>
+          <text x="520" y="94" text-anchor="middle" font-size="11" fill="#2f7d4a" font-family="Segoe UI, sans-serif">fio foi junto</text>
+        </svg>
+        <figcaption>Diagrama de exemplo. A linha tracejada é ligação quebrada. A linha cheia continua no mesmo pino.</figcaption>
+      </figure>
+    </section>
+
+    <section id="regra">
+      <h2>3. Regra de ouro</h2>
+      <div class="caixa pare">
+        <strong class="rotulo">Não apague componente nem ligação</strong>
+        Você pode mover, girar, endireitar fio e trocar um fio longo por um rótulo com o mesmo nome. Não apague resistor, capacitor, transistor, conector, símbolo de alimentação, cruzinha de “sem conexão” nem o texto vermelho “A CONFIRMAR”. Apagar peça muda a lista de componentes. Apagar um fio sem pôr o mesmo nome nas duas pontas parte a rede.
+      </div>
+      <p>O commit <code>a26a035</code> é a fotografia elétrica. O PR #203 registra essa conectividade como 105 componentes, 87 redes e 306 nós, a mesma contagem do commit anterior <code>306f075</code>. O seu critério não é a contagem decorada: é o ERC em zero e a netlist exportada deste commit, passo 6.</p>
+      <h3>ERC depois de cada bloco</h3>
+      <ol class="passos">
+        <li>Termine um bloco (alimentação, ou só as analógicas, e assim por diante). Não arrume a folha inteira para só então testar.</li>
+        <li><kbd>Ctrl</kbd>+<kbd>S</kbd>.</li>
+        <li>No editor: <strong>Inspecionar → Verificador de regras elétricas</strong>. Marque para mostrar todas as severidades, rode e leia a lista. O alvo é <strong>0 violações</strong>.</li>
+        <li>Pelo terminal, na raiz do repositório, o mesmo teste que o PR usou:
+          <pre>kicad-cli sch erc --severity-all --exit-code-violations hardware/kicad/ecu-techgears/ecu-techgears.kicad_sch</pre>
+          Código de saída 0 e relatório sem violação. Se o comando não for achado, chame <code>"C:\Program Files\KiCad\8.0\bin\kicad-cli.exe"</code> com o mesmo argumento.</li>
+        <li>Se aparecer qualquer linha, <kbd>Ctrl</kbd>+<kbd>Z</kbd> até a folha voltar ao estado em que o ERC era zero. Não “compense” criando outro fio. A ligação certa já existia.</li>
+      </ol>
+      <div class="caixa dica">
+        <strong class="rotulo">O que o ERC não vê</strong>
+        Dois rótulos com nomes parecidos (<code>INJ1</code> e <code>INJ-1</code>) passam se cada um está ligado a algum pino, e mesmo assim a netlist mudou. Por isso o passo 6 compara a netlist, não só o ERC.
+      </div>
+    </section>
+
+    <section id="plano">
+      <h2>4. Plano de organização</h2>
+      <p>A folha já tem as peças no lugar certo em linhas gerais: DevKit no centro, fios longos na margem, rótulo global só no miolo de um circuito. O seu trabalho é espaçar, alinhar canais repetidos e tirar o fio que atravessa a folha, um bloco por vez. O <code>U201</code> (ESP32-S3 DevKitC-1) fica ancorado no centro. Mexa nele por último, e só com <kbd>G</kbd>, se algum bloco encostar no corpo dele.</p>
+      <figure>
+        <svg viewBox="0 0 680 420" role="img" aria-label="Planta da folha: alimentação em cima, entradas à esquerda, DevKit no centro, saídas à direita, UART embaixo">
+          <rect x="8" y="8" width="664" height="404" fill="#fff" stroke="#1c1915" stroke-width="2"/>
+          <rect x="170" y="22" width="340" height="58" fill="#fff6e0" stroke="#e0b84d"/>
+          <text x="340" y="48" text-anchor="middle" font-size="14" font-family="Segoe UI, sans-serif">1. Alimentação</text>
+          <text x="340" y="66" text-anchor="middle" font-size="11" fill="#5c564c" font-family="Segoe UI, sans-serif">J101 F101 bucks U101 U102 wideband</text>
+          <rect x="22" y="96" width="200" height="78" fill="#e7f1fa" stroke="#0b4f8a"/>
+          <text x="122" y="128" text-anchor="middle" font-size="14" font-family="Segoe UI, sans-serif">2. Analógicas</text>
+          <text x="122" y="148" text-anchor="middle" font-size="11" fill="#5c564c" font-family="Segoe UI, sans-serif">MAP TPS WB CLT IAT</text>
+          <rect x="22" y="186" width="200" height="70" fill="#e7f1fa" stroke="#0b4f8a"/>
+          <text x="122" y="218" text-anchor="middle" font-size="14" font-family="Segoe UI, sans-serif">3. CKP / CMP</text>
+          <text x="122" y="236" text-anchor="middle" font-size="11" fill="#5c564c" font-family="Segoe UI, sans-serif">GPIO7 e GPIO8</text>
+          <rect x="240" y="150" width="200" height="110" fill="#14283c"/>
+          <text x="340" y="198" text-anchor="middle" fill="#f4efe6" font-size="15" font-family="Segoe UI, sans-serif">U201</text>
+          <text x="340" y="218" text-anchor="middle" fill="#d5dbe3" font-size="12" font-family="Segoe UI, sans-serif">S3 no centro</text>
+          <text x="340" y="236" text-anchor="middle" fill="#d5dbe3" font-size="11" font-family="Segoe UI, sans-serif">não apagar, quase não mover</text>
+          <rect x="458" y="96" width="198" height="70" fill="#e8f6ee" stroke="#2f7d4a"/>
+          <text x="557" y="126" text-anchor="middle" font-size="14" font-family="Segoe UI, sans-serif">4. Bicos</text>
+          <text x="557" y="146" text-anchor="middle" font-size="11" fill="#5c564c" font-family="Segoe UI, sans-serif">Q501–Q504 GPIO9–12</text>
+          <rect x="458" y="176" width="198" height="70" fill="#e8f6ee" stroke="#2f7d4a"/>
+          <text x="557" y="206" text-anchor="middle" font-size="14" font-family="Segoe UI, sans-serif">5. 74HCT244</text>
+          <text x="557" y="226" text-anchor="middle" font-size="11" fill="#5c564c" font-family="Segoe UI, sans-serif">U601 e bobinas</text>
+          <rect x="458" y="256" width="198" height="78" fill="#e8f6ee" stroke="#2f7d4a"/>
+          <text x="557" y="288" text-anchor="middle" font-size="14" font-family="Segoe UI, sans-serif">6. Relés</text>
+          <text x="557" y="308" text-anchor="middle" font-size="11" fill="#5c564c" font-family="Segoe UI, sans-serif">bomba, ventoinha, IACV, NEP, VTEC</text>
+          <rect x="22" y="330" width="634" height="64" fill="#f3eee6" stroke="#8a8175"/>
+          <text x="339" y="356" text-anchor="middle" font-size="14" font-family="Segoe UI, sans-serif">7. Conectores na borda de cada bloco</text>
+          <text x="339" y="376" text-anchor="middle" font-size="13" font-family="Segoe UI, sans-serif">UART embaixo: U801, UART_TX, UART_RX, só 3,3 V</text>
+        </svg>
+        <figcaption>Planta de exemplo da folha A0. Entrada entra pela esquerda, saída sai pela direita, 12 V e bucks ficam em cima, a tela fica embaixo.</figcaption>
+      </figure>
+      <h3>Ordem recomendada</h3>
+      <p>Cada linha é um bloco fechado. No fim da linha, ERC de novo. A referência é a da folha (lista completa em <code>docs/diagramas/esquematico/BOM-montagem.md</code>).</p>
+      <ol class="passos">
+        <li><strong>Alimentação, em cima.</strong> <code>J101</code>, <code>F101</code> 5 A, <code>D101</code> 1N5822, <code>D102</code> P6KE24CA, <code>C101</code> e <code>C102</code>, bucks <code>U101</code> e <code>U102</code>, <code>J102</code>, <code>F102</code> 0,5 A, divisor <code>R101</code> <code>R102</code> <code>D103</code>, wideband <code>U103</code>. Deixe os símbolos de <code>+12V</code>, <code>+5V</code>, <code>+3V3</code> e <code>GND</code> encostados no circuito que alimentam. Eles já são rede global. Não os troque por um rótulo com outro nome.</li>
+        <li><strong>Analógicas, à esquerda do DevKit, de cima para baixo.</strong> MAP, TPS e wideband (divisor com <code>R301</code>–<code>R306</code> e zeners <code>D301</code>–<code>D303</code>), depois CLT e IAT (<code>R307</code>, <code>R308</code>, <code>D304</code>, <code>D305</code>). Conectores <code>J805</code> a <code>J808</code> na borda esquerda. Os quatro canais de 0–5 V ficam desenhados iguais, um embaixo do outro.</li>
+        <li><strong>CKP e CMP, ainda à esquerda, abaixo das analógicas.</strong> <code>R401</code>–<code>R404</code>, <code>C401</code>, <code>C402</code>, <code>D401</code>, <code>D402</code>, conectores <code>J809</code> e <code>J810</code>. GPIO7 e GPIO8. Não junte o fio do CKP com o do CMP para “aproveitar” a subida.</li>
+        <li><strong>Bicos, à direita, na faixa de cima.</strong> Quatro canais iguais: <code>Q501</code>–<code>Q504</code> (IRLZ44N), gate <code>R501</code> <code>R503</code> <code>R505</code> <code>R507</code> (100 Ω), pull-down <code>R502</code> <code>R504</code> <code>R506</code> <code>R508</code>, diodos <code>D501</code>–<code>D504</code>. GPIO9 a GPIO12. O conector dos bicos fica na borda direita.</li>
+        <li><strong>74HCT244 e bobinas, à direita, no meio.</strong> <code>U601</code>, <code>C601</code> de 100 nF no VCC, pull-downs <code>R601</code>–<code>R604</code>, pull-up <code>R605</code> do <code>/OE</code> (GPIO38). A metade B sem uso continua amarrada: entradas no GND, <code>/2OE</code> em +5 V, saídas sem fio. Não “limpe” essa amarração. O conector das bobinas leva só <code>IGN1</code> a <code>IGN4</code>.</li>
+        <li><strong>Relés e auxiliares, à direita, embaixo das bobinas.</strong> <code>Q701</code> e <code>R701</code> do relé principal (sem GPIO), bomba <code>Q702</code> GPIO17, ventoinha <code>Q703</code> GPIO40, IACV e NEP <code>Q704</code> <code>Q705</code>, VTEC <code>Q706</code> com o relé <code>K701</code> e o soquete <code>J701</code>. Diodos <code>D701</code>–<code>D706</code> ficam ao lado da bobina que protegem.</li>
+        <li><strong>Conectores por último.</strong> <code>J801</code>–<code>J813</code> na borda do circuito que usam, não numa coluna única no meio da folha. A UART desce: <code>U801</code> (Waveshare) e o conector do chicote da UART ficam embaixo do DevKit. Nessa ligação só entram <code>UART_TX</code> (GPIO41), <code>UART_RX</code> (GPIO42) e GND, em 3,3 V. Nenhum 12 V nessa região.</li>
+      </ol>
+      <div class="caixa info">
+        <strong class="rotulo">O que não entra no desenho</strong>
+        A segunda DevKit, os potenciômetros da mesa, o TIP122, o ADuM3160 e a caixa não estão na folha. Imobilizador, CAN do painel e condicionador VR também não. Não acrescente símbolo “para completar”.
+      </div>
+      <h3>Como mover um bloco sem partir o fio</h3>
+      <ol class="passos">
+        <li>Ajuste o zoom no bloco. <kbd>Home</kbd> se você se perder, e aproxime de novo com a roda.</li>
+        <li>Selecione com a janela da esquerda para a direita: símbolos daquele bloco e os fios curtos entre eles. Deixe de fora o fio que desce até a margem da folha e o fio do bloco vizinho.</li>
+        <li>Aperte <kbd>G</kbd>, não <kbd>M</kbd>. Arraste até a região da planta. Clique para soltar. Se a peça nascer de lado, desfaça e gire com <kbd>R</kbd> uma a uma, cada uma com o próprio <kbd>G</kbd>.</li>
+        <li>Endireite o que esticou: o fio deve andar na horizontal e na vertical, em cima da grade. Para um trecho torto, selecione o trecho, <kbd>G</kbd>, e solte o cotovelo num cruzamento livre. Dois fios que se cruzam sem um ponto de junção <strong>não</strong> se ligam. Um ponto de junção (a bolinha) liga. Não crie bolinha nova entre redes diferentes.</li>
+        <li>Passe o mouse no fio que vai ao DevKit. A barra de baixo mostra o nome. Os dois lados têm que continuar o mesmo nome de antes.</li>
+        <li>Rode o ERC. Zero violações, próximo bloco. Se não for zero, desfaça o bloco inteiro antes de seguir.</li>
+      </ol>
+      <h3>Trocar fio longo por rótulo sem mudar a netlist</h3>
+      <p>O fio da margem existe para a rede ser óbvia no arquivo. Na leitura humana ele atravessa tudo. Dá para substituir o trecho longo por duas pontas com o mesmo nome. A netlist guarda pinos e o nome da rede, não o caminho do traço. O nome tem que continuar idêntico.</p>
+      <ol class="passos">
+        <li>Clique no fio longo. Leia o nome na barra de baixo. Se já existe rótulo (<code>MAP_SIG</code>, <code>TPS_SIG</code>, <code>CKP_SIG</code>, <code>CMP_SIG</code>, <code>INJ1</code>…<code>INJ4</code>, <code>IGN1</code>…<code>IGN4</code>, <code>PUMP</code>, <code>UART_TX</code>, <code>UART_RX</code>, <code>CLT_IN</code>, <code>IAT_IN</code> e os outros), copie esse texto. Espaço, hífen e maiúscula contam.</li>
+        <li>Se o nome for automático, do tipo gerado por um pino, você tem duas saídas honestas. A mais segura para a comparação byte a byte com <code>a26a035</code>: <strong>não crie rótulo</strong>, só encurte o traço com <kbd>G</kbd> pela margem. A outra: crie um nome novo nos dois lados e, no passo 6, compare os pinos da rede, porque o nome impresso na netlist vai mudar mesmo com os mesmos pinos juntos. Não faça as duas coisas no escuro.</li>
+        <li>Com o fio ainda inteiro, coloque o rótulo nas duas pontas, perto do pino de origem e perto do pino de destino. Nomes que já são globais: <kbd>Ctrl</kbd>+<kbd>L</kbd>. A forma da seta (entrada, saída, bidirecional) não liga nem desliga pino. O texto liga.</li>
+        <li>A âncora do rótulo senta na grade, em cima do fio. Ao passar o mouse, o KiCad ilumina a rede inteira. Se só um lado acender, o rótulo está no ar. <kbd>G</kbd> nele até encostar. Não use <kbd>M</kbd> num rótulo que você não queira soltar do fio.</li>
+        <li>Só então apague os trechos do meio, um segmento por vez, com <kbd>Del</kbd>. As duas pontas ficam, cada uma com o rótulo. Apagar o meio antes de pôr os dois rótulos abre a rede no intervalo. Se isso acontecer, <kbd>Ctrl</kbd>+<kbd>Z</kbd>.</li>
+        <li>Realce a rede (atalho de fábrica, a crase <kbd>`</kbd>, ou o comando de realçar rede no menu Inspecionar). Confira três coisas: os dois pinos que já estavam juntos continuam iluminados, nenhum terceiro pino entrou, o nome na barra é o de antes.</li>
+        <li>ERC de novo.</li>
+      </ol>
+      <figure>
+        <svg viewBox="0 0 680 150" role="img" aria-label="Fio longo entre dois pinos vira dois tocos com o mesmo rótulo MAP_SIG">
+          <text x="160" y="22" text-anchor="middle" font-size="13" font-family="Segoe UI, sans-serif">antes</text>
+          <rect x="20" y="48" width="64" height="36" fill="#e7f1fa" stroke="#0b4f8a"/>
+          <text x="52" y="70" text-anchor="middle" font-size="12" font-family="Segoe UI, sans-serif">GPIO1</text>
+          <line x1="84" y1="66" x2="250" y2="66" stroke="#1c1915" stroke-width="2"/>
+          <rect x="250" y="48" width="64" height="36" fill="#fff6e0" stroke="#e0b84d"/>
+          <text x="282" y="70" text-anchor="middle" font-size="12" font-family="Segoe UI, sans-serif">R301</text>
+          <text x="520" y="22" text-anchor="middle" font-size="13" font-family="Segoe UI, sans-serif">depois</text>
+          <rect x="360" y="48" width="64" height="36" fill="#e7f1fa" stroke="#0b4f8a"/>
+          <text x="392" y="70" text-anchor="middle" font-size="12" font-family="Segoe UI, sans-serif">GPIO1</text>
+          <line x1="424" y1="66" x2="470" y2="66" stroke="#1c1915" stroke-width="2"/>
+          <polygon points="470,58 520,66 470,74" fill="#0b4f8a"/>
+          <text x="548" y="70" font-size="12" font-family="Segoe UI, sans-serif">MAP_SIG</text>
+          <rect x="360" y="100" width="64" height="36" fill="#fff6e0" stroke="#e0b84d"/>
+          <text x="392" y="122" text-anchor="middle" font-size="12" font-family="Segoe UI, sans-serif">R301</text>
+          <line x1="424" y1="118" x2="470" y2="118" stroke="#1c1915" stroke-width="2"/>
+          <polygon points="470,110 520,118 470,126" fill="#0b4f8a"/>
+          <text x="548" y="122" font-size="12" font-family="Segoe UI, sans-serif">MAP_SIG</text>
+        </svg>
+        <figcaption>Diagrama de exemplo. Os dois rótulos têm o mesmo texto, então o KiCad mantém uma rede só. Texto diferente parte a rede.</figcaption>
+      </figure>
+      <div class="caixa atencao">
+        <strong class="rotulo">Atenção</strong>
+        Símbolo de alimentação (<code>GND</code>, <code>+3V3</code>, <code>+5V</code>, <code>+12V</code>) já é um rótulo global com esse nome. Não desenhe outro rótulo <code>GND</code> ao lado “por clareza” em cima de um fio que já tem o símbolo, e não renomeie <code>+5V</code> para <code>5V</code>. O segundo nome cria outra rede ou briga com o primeiro no ERC.
+      </div>
+    </section>
+
+    <section id="moldura">
+      <h2>5. Moldura e título</h2>
+      <p>A folha já tem cartucho (título, data 2026-12-03, revisão 0.3, empresa e três comentários). Ele fica em <strong>Arquivo → Configurações da página</strong>. Não invente outra revisão aí enquanto o circuito for o do <code>a26a035</code>. O que você desenha agora é a moldura de cada região.</p>
+      <ol class="passos">
+        <li>Menu <strong>Inserir → Desenhar retângulo</strong> (o ícone de retângulo na barra da direita). Clique num canto fora dos pinos, clique no canto oposto. O retângulo é gráfico. Ele não conduz. Passe longe dos pinos para não parecer que o traço encosta num terminal.</li>
+        <li>Se o retângulo atravessar um símbolo, clique nele e aperte <kbd>G</kbd> para levar o canto, ou <kbd>Del</kbd> e desenhe de novo. Apagar retângulo gráfico não mexe na netlist. Apagar símbolo mexe.</li>
+        <li>Menu <strong>Inserir → Adicionar texto</strong>, atalho <kbd>T</kbd>. Escreva o nome da região: Alimentação, Entradas analógicas, CKP e CMP, Bicos, Bobinas, Relés, UART. Esse texto não é rede.</li>
+        <li>Dê duplo clique no texto para abrir as propriedades. Tamanho perto de 1,6 mm. A folha usa azul <code>0, 70, 160</code> nos títulos de bloco. O vermelho <code>194, 0, 0</code> está reservado ao “A CONFIRMAR”. Não pinte um título de vermelho, e não reescreva as frases vermelhas que já estão na folha.</li>
+        <li>O texto gráfico pode sentar na margem interna do retângulo, acima dos símbolos. Não cubra referência (<code>R301</code>) nem valor (<code>10k</code>).</li>
+        <li>ERC outra vez. Retângulo e texto gráfico não devem gerar violação. Se gerarem, o clique pegou um fio ou um rótulo no lugar do gráfico. Desfaça.</li>
+      </ol>
+      <figure>
+        <svg viewBox="0 0 520 150" role="img" aria-label="Retângulo gráfico em volta de três símbolos e um texto de título que não é rótulo de rede">
+          <rect x="16" y="16" width="488" height="118" fill="none" stroke="#0b4f8a" stroke-width="2"/>
+          <text x="32" y="40" fill="#0046a0" font-size="16" font-weight="700" font-family="Segoe UI, sans-serif">Bicos</text>
+          <text x="120" y="40" fill="#5c564c" font-size="12" font-family="Segoe UI, sans-serif">texto gráfico (tecla T), não é rede</text>
+          <rect x="40" y="64" width="90" height="48" fill="#fff" stroke="#1c1915"/>
+          <text x="85" y="92" text-anchor="middle" font-size="13" font-family="Segoe UI, sans-serif">Q501</text>
+          <rect x="180" y="64" width="90" height="48" fill="#fff" stroke="#1c1915"/>
+          <text x="225" y="92" text-anchor="middle" font-size="13" font-family="Segoe UI, sans-serif">Q502</text>
+          <rect x="320" y="64" width="90" height="48" fill="#fff" stroke="#1c1915"/>
+          <text x="365" y="92" text-anchor="middle" font-size="13" font-family="Segoe UI, sans-serif">Q503</text>
+        </svg>
+        <figcaption>Diagrama de exemplo. A moldura só agrupa o olhar. Os transistores continuam ligados pelos fios que já tinham.</figcaption>
+      </figure>
+      <div class="caixa atencao">
+        <strong class="rotulo">Atenção</strong>
+        Não use a ferramenta de fio para “fazer a moldura”. Quatro fios em volta do bloco encostam em pinos e criam rede. Moldura é retângulo gráfico.
+      </div>
+    </section>
+
+    <section id="conferir">
+      <h2>6. Conferir que nada elétrico mudou</h2>
+      <p>Mover peça muda o <code>.kicad_sch</code>. Isso é esperado: coordenadas, fios e retângulos novos. O que não pode mudar é o conjunto “esta referência, este pino, esta rede”.</p>
+      <ol class="passos">
+        <li>Salve no editor e feche o esquemático, para o <code>kicad-cli</code> ler o arquivo do disco e não uma cópia aberta pela metade.</li>
+        <li>Na pasta do projeto, exporte a netlist de agora e a do commit, em formato legível. Os dois <code>.kicad_sch</code> precisam ficar ao lado do <code>sym-lib-table</code>, senão a biblioteca <code>ECU</code> não resolve.
+          <pre>cd hardware/kicad/ecu-techgears
+git show a26a035:hardware/kicad/ecu-techgears/ecu-techgears.kicad_sch &gt; ecu-a26a035.kicad_sch
+kicad-cli sch export netlist --format kicadsexpr -o netlist-a26a035.net ecu-a26a035.kicad_sch
+kicad-cli sch export netlist --format kicadsexpr -o netlist-agora.net ecu-techgears.kicad_sch</pre>
+        </li>
+        <li>Compare. Um diff comum acusa diferença de formatação. O critério é a lista de pinos de cada rede. Este Python usa só a biblioteca padrão e imprime rede que ganhou ou perdeu pino, e componente que sumiu ou apareceu:
+          <pre>python -c "import re,pathlib
+def load(p):
+    t=pathlib.Path(p).read_text(encoding='utf-8')
+    comps=set(re.findall(r'\(ref \"([^\"]+)\"\)', t))
+    nets={}
+    for m in re.finditer(r'\(net \(code \"[^\"]+\"\) \(name \"([^\"]+)\"\)(.*?)\)\s*\)', t, re.S):
+        pins=re.findall(r'\(ref \"([^\"]+)\"\) \(pin \"([^\"]+)\"\)', m.group(2))
+        nets.setdefault(m.group(1), set()).update(pins)
+    return comps, nets
+a,b=load('netlist-a26a035.net'), load('netlist-agora.net')
+print('componentes so na referencia', sorted(a[0]-b[0]))
+print('componentes so agora', sorted(b[0]-a[0]))
+nomes=set(a[1])|set(b[1])
+for n in sorted(nomes):
+    pa,pb=a[1].get(n,set()), b[1].get(n,set())
+    if pa!=pb:
+        print(n)
+        print('  saiu', sorted(pa-pb))
+        print('  entrou', sorted(pb-pa))"</pre>
+          A saída boa é duas listas vazias e nenhum nome de rede impresso abaixo. Se você criou rótulo novo no lugar de um nome automático, o script mostra o nome velho “saindo” e o nome novo “entrando” com os mesmos pinos. Isso é mudança de nome. Volte o nome antigo ou desfaça o rótulo, se o combinado for netlist idêntica à do <code>a26a035</code>.</li>
+        <li>Rode o ERC mais uma vez, no arquivo que vai para o commit:
+          <pre>kicad-cli sch erc --severity-all --exit-code-violations ecu-techgears.kicad_sch</pre>
+          Zero violações.</li>
+        <li>Apague os arquivos auxiliares antes de commitar. Eles não fazem parte do projeto:
+          <pre>del ecu-a26a035.kicad_sch netlist-a26a035.net netlist-agora.net</pre>
+          No PowerShell, <code>Remove-Item</code> nos três nomes. Não apague <code>ecu-techgears.kicad_sch</code>.</li>
+        <li>Olhe o diff do git por cima. Tem que aparecer coordenada, fio, retângulo e texto. Não pode sumir uma linha <code>(property "Reference" "U201"</code> nem nascer um símbolo que a folha não tinha. <code>git diff --stat -- hardware/kicad/ecu-techgears/ecu-techgears.kicad_sch</code> mostra o tamanho da mudança. Um diff de milhares de linhas assusta e ainda pode ser só movimento. O script do passo anterior é o que decide.</li>
+      </ol>
+      <div class="caixa pare">
+        <strong class="rotulo">Atenção</strong>
+        Não commite <code>ecu-a26a035.kicad_sch</code>, as netlists temporárias, <code>__pycache__</code>, nem a pasta <code>hardware/kicad/_libs</code>. Também não commite <code>.kicad_prl</code> se o KiCad criar um: é estado local da janela.
+      </div>
+    </section>
+
+    <section id="exportar">
+      <h2>7. Exportar PDF e PNG, e abrir um pull request sem merge</h2>
+      <p>A folha organizada segue numa branch nova, com PR. Ninguém faz merge neste passo. O PR #203 continua sendo a base elétrica. A branch nova nasce dele, não da <code>main</code>.</p>
+      <ol class="passos">
+        <li>Exporte o PDF pelo mesmo comando do PR, na raiz do repositório:
+          <pre>kicad-cli sch export pdf -o docs/diagramas/esquematico/ecu-techgears.pdf hardware/kicad/ecu-techgears/ecu-techgears.kicad_sch</pre>
+          No editor, o equivalente é <strong>Arquivo → Plotar</strong>, formato PDF, folha A0, uma página. Abra o PDF e confira se o DevKit está no centro, as entradas à esquerda, as saídas à direita, a alimentação em cima e a UART embaixo. Texto cortado na borda da folha significa que o bloco passou do papel. Volte ao editor e traga o bloco para dentro com <kbd>G</kbd>.</li>
+        <li>O plot do KiCad 8 também gera SVG (<strong>Arquivo → Plotar</strong>, ou <code>kicad-cli sch export svg</code>). O PNG do repositório é raster da mesma folha. Gere o SVG ao lado do PDF e exporte o PNG a partir desse SVG no visualizador que você já usa, página inteira, fundo branco. Substitua <code>docs/diagramas/esquematico/ecu-techgears.png</code>. Não invente um segundo nome.</li>
+        <li>Crie a branch a partir de <code>docs/esquematico-v2</code>, já com o <code>a26a035</code> no histórico:
+          <pre>git checkout docs/esquematico-v2
+git pull
+git checkout -b docs/esquematico-organizado</pre>
+          O nome pode ser outro, desde que não seja <code>main</code>.</li>
+        <li>Inclua só o esquemático e as duas figuras. Mensagem no padrão do repositório: tipo, <code>(#203)</code>, espaço, verbo no infinitivo, primeira letra maiúscula.
+          <pre>git add -- hardware/kicad/ecu-techgears/ecu-techgears.kicad_sch docs/diagramas/esquematico/ecu-techgears.pdf docs/diagramas/esquematico/ecu-techgears.png
+git commit -m "docs(#203): Organizar a leitura do esquemático sem alterar a netlist"
+git status</pre>
+          <code>git status</code> tem que mostrar a branch limpa em relação a esses arquivos, e não pode listar o <code>.kicad_sch</code> como modificado ainda.</li>
+        <li>Envie a branch e abra o PR contra <code>docs/esquematico-v2</code>. Não aperte merge. Não use <code>--admin</code> nem atualize a <code>main</code>.
+          <pre>git push -u origin HEAD
+gh pr create --base docs/esquematico-v2 --title "docs(hardware): organizar o esquemático no KiCad" --body "## O que é
+
+Organização visual da folha A0. As ligações continuam as do commit a26a035.
+
+## Teste
+
+- kicad-cli sch erc --severity-all --exit-code-violations no esquemático: 0 violações
+- netlist kicadsexpr comparada à do a26a035: mesmos pinos em cada rede
+- PDF e PNG regenerados
+
+## Não fazer
+
+Não fazer merge neste passo."</pre>
+        </li>
+        <li>No texto do PR, cole a saída vazia da comparação de pinos e diga que o ERC deu zero. Quem revisar precisa desses dois fatos, não só do PDF bonito.</li>
+      </ol>
+      <div class="caixa dica">
+        <strong class="rotulo">Onde este tutorial entrou</strong>
+        Este HTML foi commitado na branch <code>docs/esquematico-v2</code>, que já é o PR #203, sem merge. A folha que você organizar vai numa branch nova, como os passos acima. Assim o tutorial e o rearranjo não se misturam num único diff.
+      </div>
+      <figure>
+        <svg viewBox="0 0 640 120" role="img" aria-label="Branch nova saindo de docs/esquematico-v2 e parando num pull request, sem seta de merge">
+          <line x1="20" y1="40" x2="610" y2="40" stroke="#14283c" stroke-width="3"/>
+          <circle cx="40" cy="40" r="7" fill="#14283c"/>
+          <text x="40" y="68" text-anchor="middle" font-size="12" font-family="Segoe UI, sans-serif">a26a035</text>
+          <text x="180" y="28" text-anchor="middle" font-size="12" font-family="Segoe UI, sans-serif">docs/esquematico-v2</text>
+          <line x1="300" y1="40" x2="300" y2="78" stroke="#0b4f8a" stroke-width="3"/>
+          <line x1="300" y1="78" x2="520" y2="78" stroke="#0b4f8a" stroke-width="3"/>
+          <circle cx="520" cy="78" r="7" fill="#0b4f8a"/>
+          <text x="520" y="104" text-anchor="middle" font-size="12" font-family="Segoe UI, sans-serif">PR aberto, sem merge</text>
+        </svg>
+        <figcaption>Diagrama de exemplo. A branch de organização sai do PR #203 e para no pull request. Não há seta de volta para a main.</figcaption>
+      </figure>
+    </section>
+
+    <section id="erros">
+      <h2>8. Erros comuns e como desfazer</h2>
+      <table>
+        <thead>
+          <tr><th>O que aconteceu</th><th>Como voltar</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Apertou <kbd>M</kbd> num símbolo ligado. O fio ficou no lugar antigo e o pino ficou no ar.</td>
+            <td><kbd>Ctrl</kbd>+<kbd>Z</kbd> na hora. Se já salvou, continue desfazendo até o ERC zerar. Não refaça o fio “de memória”.</td>
+          </tr>
+          <tr>
+            <td>Apagou um componente com <kbd>Del</kbd>.</td>
+            <td><kbd>Ctrl</kbd>+<kbd>Z</kbd>. Se a sessão já fechou, <code>git checkout -- hardware/kicad/ecu-techgears/ecu-techgears.kicad_sch</code> devolve o arquivo do último commit e perde também o que estava certo nesta sessão. Por isso o ERC é a cada bloco, e o commit só no fim.</td>
+          </tr>
+          <tr>
+            <td>Rótulo com typo. <code>INJ1</code> virou <code>INJ 1</code> ou <code>Inj1</code>.</td>
+            <td>Duplo clique no rótulo e corrija o texto para a grafia da outra ponta. Ou desfaça. Rode o realce da rede: os dois lados acendem juntos só com o texto igual.</td>
+          </tr>
+          <tr>
+            <td>Rótulo flutuando, a âncora ao lado do fio.</td>
+            <td><kbd>G</kbd> no rótulo até a âncora coincidir com a ponta do fio na grade de 1,27 mm. ERC acusa pino solto quando a ponta ficou sem nome e sem fio.</td>
+          </tr>
+          <tr>
+            <td>Dois fios se encostaram e nasceu uma bolinha de junção.</td>
+            <td>Redes diferentes em curto. <kbd>Ctrl</kbd>+<kbd>Z</kbd>. Se a bolinha sobrou, selecione só ela e <kbd>Del</kbd>. Confira o realce: cada nome ilumina só os pinos dele.</td>
+          </tr>
+          <tr>
+            <td>Janela da direita para a esquerda levou fio de outro bloco, e o <kbd>G</kbd> arrastou os dois.</td>
+            <td><kbd>Ctrl</kbd>+<kbd>Z</kbd>. Selecione de novo da esquerda para a direita, folgado só em volta do bloco.</td>
+          </tr>
+          <tr>
+            <td>Girou o bloco inteiro com <kbd>R</kbd>. Os fios cruzaram.</td>
+            <td><kbd>Ctrl</kbd>+<kbd>Z</kbd>. Gire símbolo por símbolo.</td>
+          </tr>
+          <tr>
+            <td>Título escrito com <kbd>L</kbd>. O ERC ou a netlist ganhou uma rede com o nome da região.</td>
+            <td><kbd>Ctrl</kbd>+<kbd>Z</kbd>, ou apague esse rótulo e recrie com <kbd>T</kbd>.</td>
+          </tr>
+          <tr>
+            <td>Moldura feita de fio. Pinos da borda entraram numa rede nova.</td>
+            <td><kbd>Ctrl</kbd>+<kbd>Z</kbd> até os fios da moldura sumirem. Desenhe retângulo gráfico.</td>
+          </tr>
+          <tr>
+            <td>Grade trocada. O fio não gruda no pino.</td>
+            <td>Volte o seletor para 1,27 mm (50 mils). <kbd>Ctrl</kbd>+<kbd>Z</kbd> no fio que ficou fora da grade. Não mova o pino do símbolo para “encontrar” o fio.</td>
+          </tr>
+          <tr>
+            <td>KiCad 9 aberto por engano e o arquivo foi salvo. O diff está cheio de formato novo.</td>
+            <td>Não commite. <code>git checkout --</code> no <code>.kicad_sch</code> restaura o formato 8, e também apaga a organização feita nessa sessão. Reabra no KiCad 8.</td>
+          </tr>
+          <tr>
+            <td>Rodou <code>gerar_esquematico.py</code>.</td>
+            <td>O script regravou a folha. <code>git checkout -- hardware/kicad/ecu-techgears/ecu-techgears.kicad_sch</code> se você ainda não tinha commitado o arranjo. Se já tinha, <code>git restore --source=HEAD --</code> o mesmo caminho perde só o que veio depois desse commit.</td>
+          </tr>
+          <tr>
+            <td>Aceitou “atualizar símbolos da biblioteca”.</td>
+            <td><kbd>Ctrl</kbd>+<kbd>Z</kbd> várias vezes, ou restaure o arquivo pelo git se a pilha de desfazer acabou. Não salve por cima sem o ERC e a comparação de netlist.</td>
+          </tr>
+          <tr>
+            <td>Sumiu a cruz de “sem conexão” num pino livre do DevKit ou da metade B do 74HCT244.</td>
+            <td><kbd>Ctrl</kbd>+<kbd>Z</kbd>. Essa cruz diz ao ERC que o pino é de propósito sem fio. Recolocar “qualquer cruz” no pino errado esconde um pino que deveria estar ligado.</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="caixa info">
+        <strong class="rotulo">Rede de segurança</strong>
+        O KiCad guarda cópia automática na pasta do projeto, com <code>_autosave</code> no nome ou dentro de <code>*-backups</code>. Ela serve se o programa fechar. Não substitui o commit <code>a26a035</code>. Quando o desfazer não chegar no ERC zero, restaure esse commit no arquivo do esquemático e refaça o último bloco, não a folha inteira.
+      </div>
+    </section>
+
+    <section id="checklist">
+      <h2>9. Checklist final</h2>
+      <ul class="checklist">
+        <li>KiCad 8.0, não 9. Projeto aberto pelo <code>ecu-techgears.kicad_pro</code> na branch <code>docs/esquematico-v2</code>.</li>
+        <li><code>U201</code> no centro. Alimentação em cima. Analógicas e CKP/CMP à esquerda. Bicos, 74HCT244 e relés à direita. UART (<code>U801</code>, <code>UART_TX</code>, <code>UART_RX</code>, GND) embaixo.</li>
+        <li>Nenhum componente apagado e nenhum componente novo. Textos “A CONFIRMAR” continuam vermelhos e com o mesmo sentido.</li>
+        <li>Todo movimento de peça ligada foi com <kbd>G</kbd>. Grade ainda em 1,27 mm.</li>
+        <li>Fio longo trocado por rótulo só quando as duas pontas têm o mesmo texto de antes, colocado antes de apagar o trecho do meio.</li>
+        <li>Moldura é retângulo gráfico. Título de região é texto gráfico (<kbd>T</kbd>). Cartucho da página continua revisão 0.3.</li>
+        <li>ERC com <code>--severity-all</code> em 0 violações depois do último bloco e de novo antes do commit.</li>
+        <li>Comparação da netlist com <code>a26a035</code> sem pino saindo ou entrando de rede. Arquivos temporários apagados.</li>
+        <li>PDF e PNG novos em <code>docs/diagramas/esquematico/</code>, folha inteira legível.</li>
+        <li>Branch nova a partir de <code>docs/esquematico-v2</code>, PR aberto, sem merge.</li>
+        <li><code>gerar_esquematico.py</code> não foi executado depois da organização.</li>
+      </ul>
+    </section>
+  </article>
+</main>
+</body>
+</html>

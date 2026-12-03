@@ -1,0 +1,264 @@
+# Diagrama geral da ECU TechGears.
+# Fontes: pinout-s3-n8r2.md e fatos.md (vale 02/12/2026 22:20).
+# Pino Honda sem número: "a confirmar no carro".
+# Render: d2 --layout elk 00-diagrama-geral.d2
+
+direction: right
+
+title: "Diagrama geral — ECU TechGears e o que interage com ela" {
+  near: top-center
+  shape: text
+  style.font-size: 26
+  style.bold: true
+}
+
+classes: {
+  c12: {
+    style.stroke: "#c0392b"
+    style.stroke-width: 3
+    style.font-size: 15
+    style.font-color: "#7b241c"
+  }
+  cgnd: {
+    style.stroke: "#1a1a1a"
+    style.stroke-width: 3
+    style.font-size: 15
+    style.font-color: "#1a1a1a"
+  }
+  csens: {
+    style.stroke: "#1a5276"
+    style.stroke-width: 3
+    style.font-size: 15
+    style.font-color: "#1a5276"
+  }
+  cout: {
+    style.stroke: "#1e8449"
+    style.stroke-width: 3
+    style.font-size: 15
+    style.font-color: "#145a32"
+  }
+  cuart: {
+    style.stroke: "#00acc1"
+    style.stroke-width: 3
+    style.font-size: 15
+    style.font-color: "#006064"
+  }
+  caixa: {
+    style.stroke-dash: 5
+    style.stroke: "#2c3e50"
+    style.stroke-width: 2
+    style.fill: "#ffffff"
+    style.font-size: 20
+    style.bold: true
+  }
+  item: {
+    style.font-size: 14
+    style.bold: false
+    style.stroke: "#85929e"
+    style.fill: "#fbfcfd"
+  }
+}
+
+carro: "CARRO" {
+  grid-columns: 1
+  class: caixa
+
+  bateria: "Bateria" {
+    direction: down
+    style.font-size: 16
+    v12: "12 V pós-chave\nIG1 E9" { class: item }
+    gnd: "GND" { class: item }
+  }
+
+  sensores: "Sensores" {
+    grid-columns: 2
+    style.font-size: 16
+    map: "MAP 0–5 V\na confirmar no carro" { class: item }
+    tps: "TPS 0–5 V\na confirmar no carro" { class: item }
+    clt: "CLT\nECT B8" { class: item }
+    iat: "IAT\nB17" { class: item }
+    ckp: "CKP\nA7" { class: item }
+    cmp: "CMP\nA26" { class: item }
+    wb: "Wideband 0–5 V\nkit RT, não é pino Honda" { class: item }
+  }
+
+  ign: "Ignição / Combustível" {
+    direction: right
+    style.font-size: 16
+    bicos: "4 bicos\na confirmar no carro" { class: item }
+    bobinas: "4 bobinas\nIGPLS A30 A29 A28 A27" { class: item }
+  }
+
+  aux: "Auxiliares" {
+    grid-columns: 3
+    style.font-size: 16
+    bomba: "bomba\nFPR E10" { class: item }
+    ventoinha: "ventoinha\nFANC B6" { class: item }
+    iacv: "IACV\nA12" { class: item }
+    vtec: "VTEC\nVTS B15" { class: item }
+    nep: "NEP\nE26" { class: item }
+  }
+}
+
+chicote: "CHICOTE / ENGATES" {
+  class: caixa
+  style.fill: "#f4f6f7"
+  nota: "~30 fios cortados\ncom engate" {
+    style.font-size: 16
+    style.bold: false
+    style.stroke: "#7f8c8d"
+    style.fill: "#ffffff"
+  }
+}
+
+ecu: "ECU TECHGEARS" {
+  grid-columns: 1
+  class: caixa
+
+  alimentacao: "ALIMENTAÇÃO E PROTEÇÃO" {
+    style.font-size: 16
+    style.bold: false
+    "fusível 5 A · TVS P6KE24CA · LM2576HV\nnão alimenta bico, bobina nem IACV" { class: item }
+  }
+
+  placas: {
+    label: ""
+    direction: right
+    style.stroke-dash: 4
+    style.stroke: "#aeb6bf"
+    style.fill: "#ffffff"
+
+    s3: "S3 N8R2" {
+      style.font-size: 16
+      "motor\n23 GPIO" { class: item }
+    }
+    tela: "S3 TELA" {
+      style.font-size: 16
+      "Waveshare 4,3\"\nUART 41 / 42" { class: item }
+    }
+  }
+
+  drivers: "DRIVERS" {
+    grid-columns: 1
+    style.font-size: 16
+
+    irlz: "IRLZ44N" {
+      style.font-size: 14
+      style.bold: false
+      "low-side\nbicos e auxiliares" { class: item }
+    }
+    hct: "74HCT244" {
+      style.font-size: 14
+      style.bold: false
+      "/OE GPIO 38\npull-up 10 kΩ a 5 V\nbobinas desligadas no boot" { class: item }
+    }
+    rele: "relé JD1914" {
+      style.font-size: 14
+      style.bold: false
+      "VTEC high-side\nGPIO 18" { class: item }
+    }
+  }
+}
+
+# Feixes entre os três blocos, sempre carro → chicote → caixa,
+# para o ELK não dar a volta. A seta do rótulo diz o sentido do sinal.
+carro -> chicote: "12 V\nIG1 E9" { class: c12 }
+chicote -> ecu: "12 V da caixa" { class: c12 }
+carro -> chicote: "GND" { class: cgnd }
+chicote -> ecu: "GND" { class: cgnd }
+
+carro -> chicote: "sensores" { class: csens }
+chicote -> ecu: "Sensores → S3: GPIO 1, 2, 4, 5, 6, 7, 8" {
+  class: csens
+}
+
+carro -> chicote: "4 bicos" {
+  class: cout
+  source-arrowhead.shape: triangle
+}
+chicote -> ecu: "S3 → IRLZ44N → bicos: GPIO 9, 10, 11, 12" {
+  class: cout
+  source-arrowhead.shape: triangle
+}
+
+carro -> chicote: "4 bobinas" {
+  class: cout
+  source-arrowhead.shape: triangle
+}
+chicote -> ecu: "S3 → 74HCT244 → bobinas: GPIO 13, 14, 21, 47" {
+  class: cout
+  source-arrowhead.shape: triangle
+}
+
+carro -> chicote: "auxiliares" {
+  class: cout
+  source-arrowhead.shape: triangle
+}
+chicote -> ecu: "S3 → relés: GPIO 15, 16, 17, 18, 40" {
+  class: cout
+  source-arrowhead.shape: triangle
+}
+
+# Dentro da caixa a seta segue o sinal.
+ecu.placas.s3 -> ecu.drivers.hct { class: cout }
+ecu.placas.s3 -> ecu.drivers.irlz { class: cout }
+ecu.placas.s3 -> ecu.drivers.rele { class: cout }
+ecu.placas.s3 <-> ecu.placas.tela: "S3 ↔ Tela: UART 41/42" { class: cuart }
+
+legenda: "LEGENDA" {
+  near: bottom-center
+  direction: down
+  style.stroke-dash: 4
+  style.stroke: "#2c3e50"
+  style.fill: "#ffffff"
+  style.font-size: 16
+
+  cores: {
+    label: ""
+    grid-columns: 5
+    style.stroke: "#ffffff"
+    style.fill: "#ffffff"
+    v12: "12 V" {
+      style.fill: "#c0392b"
+      style.stroke: "#c0392b"
+      style.font-color: "#ffffff"
+      style.font-size: 15
+      style.bold: false
+    }
+    gnd: "GND" {
+      style.fill: "#1a1a1a"
+      style.stroke: "#1a1a1a"
+      style.font-color: "#ffffff"
+      style.font-size: 15
+      style.bold: false
+    }
+    sensor: "sensor" {
+      style.fill: "#1a5276"
+      style.stroke: "#1a5276"
+      style.font-color: "#ffffff"
+      style.font-size: 15
+      style.bold: false
+    }
+    saida: "saída" {
+      style.fill: "#1e8449"
+      style.stroke: "#1e8449"
+      style.font-color: "#ffffff"
+      style.font-size: 15
+      style.bold: false
+    }
+    uart: "UART" {
+      style.fill: "#00acc1"
+      style.stroke: "#00acc1"
+      style.font-color: "#ffffff"
+      style.font-size: 15
+      style.bold: false
+    }
+  }
+
+  nota: "Pino Honda sem número: a confirmar no carro. Detalhe pino a pino: pinout-s3-n8r2.md. Vale fatos.md 02/12/2026 22:20." {
+    shape: text
+    style.font-size: 14
+    style.italic: true
+    style.bold: false
+  }
+}
